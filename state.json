@@ -1,7 +1,8 @@
 {
-  "episode": 1,
+  "episode": 2,
   "used_topics": [
-    "geceyarisi-etik-ikilemi"
+    "geceyarisi-etik-ikilemi",
+    "karanlik-psikoloji-ve-manipulasyon"
   ],
   "history": [
     {
@@ -10,6 +11,13 @@
       "topic_key": "geceyarisi-etik-ikilemi",
       "ig_media_id": "18152218072587679",
       "published_at": "2026-12-20T23:51:56.593013+03:00"
+    },
+    {
+      "episode": 2,
+      "mode": "REELS",
+      "topic_key": "karanlik-psikoloji-ve-manipulasyon",
+      "ig_media_id": "18131310685904769",
+      "published_at": "2026-12-21T00:13:52.598420+03:00"
     }
   ]
 }
