@@ -6,8 +6,6 @@ import random
 import re
 import shutil
 import subprocess
-import sys
-import textwrap
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -22,6 +20,7 @@ OUTPUT_DIR = Path("output")
 STATE_PATH = Path("state.json")
 MANIFEST_PATH = OUTPUT_DIR / "manifest.json"
 
+IG_HANDLE = (os.environ.get("IG_HANDLE") or "zihindosyasi.ai").strip().lstrip("@")
 GRAPH_VERSION = os.environ.get("IG_GRAPH_VERSION") or "v22.0"
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 IG_USER_ID = os.environ.get("IG_USER_ID", "").strip()
@@ -114,7 +113,13 @@ def wrap_lines(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFon
     return lines
 
 
-def draw_gradient_bg(width: int, height: int, c1: tuple[int, int, int], c2: tuple[int, int, int], accent: tuple[int, int, int]) -> Image.Image:
+def draw_gradient_bg(
+    width: int,
+    height: int,
+    c1: tuple[int, int, int],
+    c2: tuple[int, int, int],
+    accent: tuple[int, int, int],
+) -> Image.Image:
     base = Image.new("RGB", (width, height), c1)
     draw = ImageDraw.Draw(base)
     for y in range(height):
@@ -124,7 +129,6 @@ def draw_gradient_bg(width: int, height: int, c1: tuple[int, int, int], c2: tupl
         b = int(c1[2] + (c2[2] - c1[2]) * t)
         draw.line([(0, y), (width, y)], fill=(r, g, b))
 
-    # Hafif atmosferik nokta dokusu ve ust vurgu parlakligi
     overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     odraw = ImageDraw.Draw(overlay)
     glow_r = int(width * 0.48)
@@ -175,7 +179,7 @@ def build_prompt(mode: str, state: dict, now_trt: datetime) -> str:
     episode_no = state.get("episode", 0) + 1
 
     base_rules = f"""
-Sen Turkiye'deki viral, yuksek DM paylasimli "ZihinDosyasi" Instagram hesabinin icerik yonetmenisin.
+Sen Turkiye'deki viral, yuksek DM paylasimli "Zihin Dosyasi" (@{IG_HANDLE}) Instagram hesabinin icerik yonetmenisin.
 Bu bolum numarasi: #{episode_no:02d}
 Kategori odagi: {category}
 Zaman dilimi: {time_hint}
@@ -224,10 +228,9 @@ Istenen JSON semasi:
   ],
   "cta_title": "Sonuc / Senin Kararin",
   "cta_body": "Okuyucuyu dusunduren ve arkadasina sormaya iten kisa kapanis notu (18-26 kelime)",
-  "caption": "Kaydetme degeri yuksek kisa aciklama + soru + 4 alakali hashtag"
+  "caption": "Kaydetme degeri yuksek kisa aciklama + soru + 4 alakali hashtag (ornek: #psikoloji #gizem #zekatesti #zihindosyasi)"
 }
 """
-    # STORY
     return base_rules + """
 Format: Instagram STORY (9:16) icin vurucu tek ekranlik gunluk soru/senaryo karti.
 Istenen JSON semasi:
@@ -272,12 +275,10 @@ def render_story_image(data: dict, episode: int, palette: dict, out_path: Path) 
     f_sub = load_font(40, bold=False)
     f_tag = load_font(30, bold=False)
 
-    # Ust marka seridi
     draw.rounded_rectangle([84, 150, 460, 214], radius=32, fill=palette["accent"])
     draw.text((112, 162), data.get("kicker", "GÜNÜN DOSYASI").upper()[:20], font=f_kicker, fill=(10, 10, 14))
     draw.text((w - 290, 166), f"DOSYA #{episode:02d}", font=f_ep, fill=palette["muted"])
 
-    # Merkez kart
     card_top, card_bot = 520, 1400
     draw.rounded_rectangle([72, card_top, w - 72, card_bot], radius=44, fill=palette["card"], outline=palette["accent"], width=3)
 
@@ -287,7 +288,6 @@ def render_story_image(data: dict, episode: int, palette: dict, out_path: Path) 
         draw.text((120, y), line, font=f_main, fill=(248, 248, 252))
         y += 82
 
-    # Ayirici cizgi
     y += 30
     draw.rectangle([120, y, 290, y + 6], fill=palette["accent"])
     y += 50
@@ -305,8 +305,10 @@ def render_story_image(data: dict, episode: int, palette: dict, out_path: Path) 
         draw.text((tx, ty), line, font=f_tag, fill=palette["muted"])
         ty += 44
 
-    # Alt imza
-    draw.text((w // 2 - 118, 1775), "@ZIHINDOSYASI", font=load_font(28, bold=True), fill=palette["accent"])
+    handle_text = f"@{IG_HANDLE}"
+    f_handle = load_font(28, bold=True)
+    h_bbox = draw.textbbox((0, 0), handle_text, font=f_handle)
+    draw.text(((w - (h_bbox[2] - h_bbox[0])) // 2, 1775), handle_text, font=f_handle, fill=palette["accent"])
     img.save(out_path, "JPEG", quality=92)
 
 
@@ -329,7 +331,6 @@ def render_carousel_slides(data: dict, episode: int, palette: dict) -> list[str]
         f_body = load_font(40, bold=False)
         f_foot = load_font(26, bold=False)
 
-        # Ust sayac ve etiket
         draw.text((84, 86), f"DOSYA #{episode:02d}", font=f_tag, fill=palette["accent"])
         draw.text((w - 190, 86), f"{n} / {total}", font=f_tag, fill=palette["muted"])
         draw.rectangle([84, 146, w - 84, 149], fill=(55, 58, 72))
@@ -375,8 +376,10 @@ def render_carousel_slides(data: dict, episode: int, palette: dict) -> list[str]
                 y += 60
             draw.text((120, 880), "Bunu bir arkadaşına gönder ve sor.", font=load_font(32, bold=True), fill=palette["muted"])
 
-        draw.text((84, 1245), "@ZIHINDOSYASI", font=load_font(26, bold=True), fill=palette["muted"])
-        draw.text((w - 300, 1245), "Sonraki analiz için kaydet", font=f_foot, fill=(130, 134, 148))
+        draw.text((84, 1245), f"@{IG_HANDLE}", font=load_font(26, bold=True), fill=palette["muted"])
+        foot_text = "Sonraki analiz için kaydet"
+        foot_bbox = draw.textbbox((0, 0), foot_text, font=f_foot)
+        draw.text((w - 84 - (foot_bbox[2] - foot_bbox[0]), 1245), foot_text, font=f_foot, fill=(130, 134, 148))
 
         fname = f"slide_{n:02d}.jpg"
         img.save(OUTPUT_DIR / fname, "JPEG", quality=92)
@@ -398,18 +401,15 @@ def render_reel_frame(
     img = draw_gradient_bg(w, h, palette["bg1"], palette["bg2"], palette["accent"])
     draw = ImageDraw.Draw(img)
 
-    # Ust ilerleme cubugu
     bar_w = w - 144
     draw.rounded_rectangle([72, 130, 72 + bar_w, 144], radius=7, fill=(52, 54, 68))
     fill_w = max(24, int(bar_w * (step_idx / total_steps)))
     draw.rounded_rectangle([72, 130, 72 + fill_w, 144], radius=7, fill=palette["accent"])
 
-    # Ust etiket
     draw.rounded_rectangle([72, 196, 480, 256], radius=30, fill=palette["accent"])
     draw.text((104, 208), badge.upper()[:22], font=load_font(30, bold=True), fill=(10, 10, 14))
     draw.text((w - 280, 210), f"DOSYA #{episode:02d}", font=load_font(30, bold=True), fill=palette["muted"])
 
-    # Merkez vurucu kart
     card_top, card_bot = 520, 1360
     draw.rounded_rectangle([68, card_top, w - 68, card_bot], radius=44, fill=palette["card"], outline=palette["accent"], width=3)
 
@@ -425,7 +425,6 @@ def render_reel_frame(
         draw.text((118, y), line, font=f_main, fill=(248, 249, 252))
         y += line_step
 
-    # Alt bolum noktasi & marka
     dot_y = 1490
     gap = 40
     start_x = w // 2 - ((total_steps - 1) * gap) // 2
@@ -435,7 +434,10 @@ def render_reel_frame(
         color = palette["accent"] if i <= step_idx else (82, 86, 102)
         draw.ellipse([cx - rad, dot_y - rad, cx + rad, dot_y + rad], fill=color)
 
-    draw.text((w // 2 - 120, 1650), "@ZIHINDOSYASI", font=load_font(28, bold=True), fill=palette["muted"])
+    handle_text = f"@{IG_HANDLE}"
+    f_handle = load_font(28, bold=True)
+    h_bbox = draw.textbbox((0, 0), handle_text, font=f_handle)
+    draw.text(((w - (h_bbox[2] - h_bbox[0])) // 2, 1650), handle_text, font=f_handle, fill=palette["muted"])
     img.save(out_path, "JPEG", quality=92)
 
 
@@ -480,7 +482,7 @@ def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -
         seg_mp4 = OUTPUT_DIR / f"seg_{idx:02d}.mp4"
         frames = max(30, int(round(dur * 30)))
         vf = (
-            f"scale=1200:2133,"
+            "scale=1200:2133,"
             f"zoompan=z='min(zoom+0.0005,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
             f"d={frames}:s=1080x1920:fps=30,format=yuv420p"
         )
@@ -507,7 +509,6 @@ def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -
         check=True,
     )
 
-    # Hafif ortam bas sesi + anlatim miksi; hata olursa sadece anlatimla devam eder
     try:
         subprocess.run(
             [
@@ -540,7 +541,6 @@ def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -
             check=True,
         )
 
-    # Ara gecici dosyalari temizle (repo sismesin)
     for tmp in [voice_path, concat_txt, silent_mp4, *seg_videos]:
         tmp.unlink(missing_ok=True)
     for idx in range(1, total_steps + 1):
@@ -668,7 +668,7 @@ def stage_publish() -> None:
         cid = parent["id"]
         ig_wait_container(cid)
         pub = ig_post(f"{IG_USER_ID}/media_publish", {"creation_id": cid})
-    else:  # REELS
+    else:
         res = ig_post(
             f"{IG_USER_ID}/media",
             {"media_type": "REELS", "video_url": urls[0], "caption": caption, "share_to_feed": "true"},
@@ -693,7 +693,7 @@ def stage_publish() -> None:
     )
     save_state(state)
 
-    msg = f"ZihinDosyasi yayinlandi! #{manifest['episode']:02d} | {mode} | {topic_key} | ID={pub.get('id')}"
+    msg = f"@{IG_HANDLE} yayinlandi! #{manifest['episode']:02d} | {mode} | {topic_key} | ID={pub.get('id')}"
     print(f"[PUB OK] {msg}")
     notify_telegram(msg)
 
