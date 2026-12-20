@@ -1,5 +1,15 @@
 {
-  "episode": 0,
-  "used_topics": [],
-  "history": []
+  "episode": 1,
+  "used_topics": [
+    "geceyarisi-etik-ikilemi"
+  ],
+  "history": [
+    {
+      "episode": 1,
+      "mode": "REELS",
+      "topic_key": "geceyarisi-etik-ikilemi",
+      "ig_media_id": "18152218072587679",
+      "published_at": "2026-12-20T23:51:56.593013+03:00"
+    }
+  ]
 }
