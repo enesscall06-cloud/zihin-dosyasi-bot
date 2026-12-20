@@ -18,6 +18,11 @@ import requests
 from google import genai
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+try:
+    from google.genai import types
+except ImportError:
+    types = None
+
 TRT = timezone(timedelta(hours=3))
 OUTPUT_DIR = Path("output")
 FONTS_DIR = Path(".fonts")
@@ -77,21 +82,91 @@ PALETTES = [
     },
 ]
 
-SEED_CATEGORIES = [
-    "psikolojik ikilem ve hayatta kalma karar testi",
-    "3 ipucuyla gizem ve yalan tespiti vakası",
-    "karanlık psikoloji ve manipülasyon senaryosu",
-    "zamana karşı strateji ve kaçış vakası",
-    "sosyal zeka ve insan davranışı analizi",
+REEL_FORMATS = [
+    {
+        "name": "GİZEM VAKASI",
+        "badge_hint": "GİZEM VAKASI",
+        "focus": "tek bir mekânda geçen somut bir gizem/kayıp eşya/şüpheli vakası (ör. gece evde kaybolan zarf, kilitli odada kırık saat, son trende unutulan çanta)",
+        "scene_labels": ["DURUM", "1. DETAY", "2. DETAY", "ÇELİŞKİ", "KIRILMA"],
+        "decision_label": "TAHMİN ANI",
+        "cta_label": "SENİN TAHMİNİN",
+        "scene_guides": [
+            "Olayı, mekânı ve şüphelileri/kişileri net kuran açılış sahnesi (15-20 kelime)",
+            "Aynı olay yerinden dikkat çeken ilk somut ipucu (15-20 kelime)",
+            "Aynı şüphelilerden veya eşyalardan gelen ikinci somut ipucu (15-20 kelime)",
+            "1. ve 2. detay arasındaki doğrudan çelişkiyi gösteren kırıcı bilgi (15-20 kelime)",
+            "Vakayı çözmeye en çok yaklaştıran son kritik ayrıntı (14-18 kelime)",
+        ],
+        "decision_guide": "Yalnızca bu vakadaki şüpheliler veya ipuçları arasından seçim yaptıran net cümle (12-16 kelime)",
+        "cta_guide": "Bu vakada kimin yalan söylediğini veya ne olduğunu soran kapanış sorusu (10-14 kelime)",
+    },
+    {
+        "name": "HAYATTA KALMA",
+        "badge_hint": "HAYATTA KALMA",
+        "focus": "tek bir karakterin aynı anda yaşadığı somut bir tehlike ve kaçış senaryosu (ör. karanlık otoparkta bozulan asansör, fırtınada dağ evi, gece boş metro)",
+        "scene_labels": ["DURUM", "TEHLİKE", "1. SEÇENEK", "2. SEÇENEK", "KRİTİK DETAY"],
+        "decision_label": "SON KARAR",
+        "cta_label": "SEN NE YAPARDIN?",
+        "scene_guides": [
+            "İzleyicinin içinde olduğu tek mekânı ve başlangıç koşulunu kuran sahne (15-20 kelime)",
+            "Tam bu mekânda ortaya çıkan somut tehlikeyi ve zaman baskısını anlatan sahne (15-20 kelime)",
+            "Bu tehlikeden kurtulmak için ilk yol ve taşıdığı açık risk (15-20 kelime)",
+            "Aynı tehlikeye karşı ikinci yol ve taşıdığı açık risk (15-20 kelime)",
+            "İki seçenek arasındaki dengeyi değiştiren tek kritik ayrıntı (14-18 kelime)",
+        ],
+        "decision_guide": "Aynı senaryoda iki seçenekten birini seçmeye zorlayan net cümle (12-16 kelime)",
+        "cta_guide": "Arkadaşına sorabileceği, doğrudan bu iki yolla ilgili kapanış sorusu (10-14 kelime)",
+    },
+    {
+        "name": "KARAR TESTİ",
+        "badge_hint": "KARAR TESTİ",
+        "focus": "gerçek hayatta herkesin yaşayabileceği tek bir zorlu psikolojik ikilem ve iki zıt yol (ör. yakın arkadaşın sırrı, iş/sadakat seçimi, beklenmedik para teklifi)",
+        "scene_labels": ["SENARYO", "GERİLİM", "1. YOL", "2. YOL", "BEDELİ"],
+        "decision_label": "SEÇİM ANI",
+        "cta_label": "SENİN KARARIN",
+        "scene_guides": [
+            "Tek bir ilişki veya olaya dayanan net ikilem senaryosunu başlat (15-20 kelime)",
+            "Kararı zorlaştıran somut baskıyı ve kaybedilebilecek şeyi aynı olay üzerinden anlat (15-20 kelime)",
+            "Birinci seçeneği seçersen aynı kişilere/olaya tam olarak ne olur (15-20 kelime)",
+            "İkinci seçeneği seçersen aynı kişilere/olaya tam olarak ne olur (15-20 kelime)",
+            "İki yolun da sakladığı asıl bedeli tek olaydan kopmadan açığa çıkar (14-18 kelime)",
+        ],
+        "decision_guide": "Bu tek ikilemde izleyiciden taraf seçmesini isteyen net cümle (12-16 kelime)",
+        "cta_guide": "Aynı ikilemi arkadaşına sorup tartıştıracak net kapanış sorusu (10-14 kelime)",
+    },
+    {
+        "name": "YALAN ANALİZİ",
+        "badge_hint": "YALAN ANALİZİ",
+        "focus": "tek bir sorgu veya konuşma içinde yakalanan somut bir yalan vakası (aynı kişi, aynı olay, birbirini tutmayan sözler)",
+        "scene_labels": ["OLAY", "İFADE 1", "İFADE 2", "AÇIK NOKTA", "SON KANIT"],
+        "decision_label": "YALAN NEREDE?",
+        "cta_label": "SENİN TAHMİNİN",
+        "scene_guides": [
+            "Sorgulanan veya açıklama yapan kişiyi ve tek olayı net kur (15-20 kelime)",
+            "Aynı kişinin olayın başlangıcı hakkında söylediği ilk net ifade (15-20 kelime)",
+            "Aynı kişinin birkaç cümle sonra verdiği ikinci net ifade (15-20 kelime)",
+            "İki ifade arasındaki mantık/zaman/mekân hatasını işaret eden sahne (15-20 kelime)",
+            "Yalanı ortaya çıkaran doğrudan fiziksel veya zamansal detay (14-18 kelime)",
+        ],
+        "decision_guide": "Sadece bu konuşmadaki hangi cümlenin veya detayın yalan olduğunu seçtiren cümle (12-16 kelime)",
+        "cta_guide": "Bu konuşmadaki yalanı ilk anda yakalayıp yakalayamadığını soran kapanış sorusu (10-14 kelime)",
+    },
+]
+
+NON_REEL_CATEGORIES = [
+    "tek bir konuya odaklanan psikolojik karar ve ikilem analizi",
+    "tek bir olay üzerinden gizem ve yalan tespiti rehberi",
+    "tek bir davranış kalıbını inceleyen manipülasyon farkındalık dosyası",
+    "tek bir senaryoda hayatta kalma ve kriz stratejisi",
 ]
 
 TOPIC_HASHTAG_RULES = [
-    (("yalan", "aldat", "doğru", "dogru", "itiraf", "şüphe", "suphe"), ["yalananalizi", "bedendili", "insanpsikolojisi"]),
+    (("yalan", "aldat", "doğru", "dogru", "itiraf", "şüphe", "suphe", "ifade"), ["yalananalizi", "bedendili", "insanpsikolojisi"]),
     (("manipül", "manipul", "narsist", "gaslight", "kontrol", "tuzak"), ["manipulasyon", "karanlikpsikoloji", "farkindalik"]),
     (("cinayet", "katil", "suç", "suc", "ceset", "delil", "dedektif", "polis", "ipucu", "gizem", "vaka"), ["gizemvakalari", "dedektiflik", "sucvakalari", "gizem"]),
-    (("kaçış", "kacis", "hayatta", "sığın", "sigin", "tutsak", "kilit", "ada", "orman", "deprem"), ["hayattakalma", "strateji", "karartesti"]),
+    (("kaçış", "kacis", "hayatta", "sığın", "sigin", "tutsak", "kilit", "ada", "orman", "deprem", "asansör"), ["hayattakalma", "strateji", "karartesti"]),
     (("ikilem", "seçim", "secim", "karar", "hangi", "kapı", "kapi", "düğme", "dugme"), ["karartesti", "ikilem", "senaryo"]),
-    (("zaman", "saniye", "dakika", "saat", "geri sayım", "acele"), ["zamanakarsi", "dikkattesti", "odak"]),
+    (("zaman", "saniye", "dakika", "saat", "acele"), ["zamanakarsi", "dikkattesti", "odak"]),
     (("ilişki", "iliski", "aşk", "ask", "sevgili", "arkadaş", "arkadas", "güven", "guven"), ["iliskipsikolojisi", "insaniliskileri", "psikoloji"]),
     (("hafıza", "hafiza", "rüya", "ruya", "bilinç", "bilinc", "zihin", "beyin", "zeka"), ["zihintesti", "zekasorusu", "bilincalti"]),
 ]
@@ -168,10 +243,14 @@ def build_clean_caption(data: dict) -> str:
         haystack = tr_lower(
             " ".join([
                 str(data.get("topic_key", "")),
+                str(data.get("core_story", "")),
                 str(data.get("badge", "")),
                 str(data.get("cover_tag", "")),
                 str(data.get("cover_title", "")),
+                str(data.get("cover_sub", "")),
                 str(data.get("hook", "")),
+                str(data.get("decision", "")),
+                str(data.get("question_cta", "")),
                 " ".join(str(s.get("text", "")) for s in (data.get("scenes") or []) if isinstance(s, dict)),
                 " ".join(str(s.get("title", "")) for s in (data.get("slides") or []) if isinstance(s, dict)),
             ])
@@ -504,6 +583,7 @@ def draw_cinematic_bg(
     height: int,
     palette: dict,
     motif_idx: int = 0,
+    glow_shift: int = 0,
     intensity: float = 1.0,
 ) -> Image.Image:
     c1 = palette["bg1"]
@@ -529,7 +609,7 @@ def draw_cinematic_bg(
         ((int(width * 0.50), int(height * 0.16)), (int(width * 0.50), int(height * 0.86))),
         ((int(width * 0.22), int(height * 0.72)), (int(width * 0.84), int(height * 0.24))),
     ]
-    p1, p2 = positions[motif_idx % len(positions)]
+    p1, p2 = positions[(motif_idx + glow_shift) % len(positions)]
     r1 = int(width * 0.52)
     r2 = int(width * 0.48)
     a1 = min(145, int(92 * intensity))
@@ -557,7 +637,7 @@ def draw_cinematic_bg(
     if mode == 0:
         for ring_i in range(1, 7):
             rad = int(width * (0.14 + ring_i * 0.095))
-            start_a = (ring_i * 47 + motif_idx * 30) % 360
+            start_a = (ring_i * 47 + motif_idx * 30 + glow_shift * 18) % 360
             alpha = max(24, 88 - ring_i * 9)
             odraw.arc(
                 [cx - rad, cy - rad, cx + rad, cy + rad],
@@ -586,10 +666,11 @@ def draw_cinematic_bg(
             odraw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], outline=(255, 255, 255, 24), width=2)
         odraw.line([(cx, 0), (cx, height)], fill=(*accent, 42), width=2)
         odraw.line([(0, cy), (width, cy)], fill=(*accent, 42), width=2)
+        sweep_start = (215 + glow_shift * 24) % 360
         odraw.pieslice(
             [cx - int(width * 0.65), cy - int(width * 0.65), cx + int(width * 0.65), cy + int(width * 0.65)],
-            start=215,
-            end=265,
+            start=sweep_start,
+            end=sweep_start + 50,
             fill=(*accent, 28),
         )
     else:
@@ -650,98 +731,188 @@ def extract_json(raw_text: str) -> dict:
     return json.loads(cleaned[start : end + 1])
 
 
-def build_prompt(mode: str, state: dict, now_trt: datetime) -> str:
+def validate_content_data(mode: str, data: dict) -> bool:
+    if not isinstance(data, dict):
+        return False
+    if mode == "REELS":
+        scenes = data.get("scenes")
+        if not str(data.get("hook", "")).strip() or not str(data.get("question_cta", "")).strip():
+            return False
+        if not isinstance(scenes, list) or len(scenes) < 4:
+            return False
+        return all(isinstance(s, dict) and str(s.get("text", "")).strip() and str(s.get("label", "")).strip() for s in scenes[:5])
+    if mode == "CAROUSEL":
+        slides = data.get("slides")
+        if not str(data.get("cover_title", "")).strip():
+            return False
+        return isinstance(slides, list) and len(slides) >= 3 and all(isinstance(s, dict) and str(s.get("body", "")).strip() for s in slides)
+    return bool(str(data.get("main_text", "")).strip())
+
+
+def build_prompt(mode: str, state: dict, now_trt: datetime, fmt: dict | None = None) -> str:
     used = state.get("used_topics", [])[-25:]
-    category = random.choice(SEED_CATEGORIES)
     time_hint = "sabah" if now_trt.hour < 14 else ("aksam" if now_trt.hour < 21 else "gece")
     episode_no = state.get("episode", 0) + 1
 
+    if mode == "REELS" and fmt:
+        category = fmt["focus"]
+    else:
+        category = random.choice(NON_REEL_CATEGORIES)
+
     base_rules = f"""
-Sen Turkiye'deki yuksek izlenmeli, hizli tempolu ve gerilimli "Zihin Dosyasi" (@{IG_HANDLE}) Instagram hesabinin icerik yonetmenisin.
+Sen Turkiye'deki yuksek izlenmeli, akici ve hikaye butunlugu kusursuz "Zihin Dosyasi" (@{IG_HANDLE}) Instagram hesabinin senaristisin.
 Bolum numarasi: #{episode_no:02d}
-Kategori odagi: {category}
+Konu odagi: {category}
 Zaman dilimi: {time_hint}
 Asla su konulari tekrar etme: {json.dumps(used, ensure_ascii=False)}
 
-Kritik kurallar:
-- Dil keskin, kisa cumleli, merak uyandiran ve duzgun Turkce karakterli (ç, ğ, ı, İ, ö, ş, ü) olacak. Bos uzatma ve giris selami yok!
+En kritik kurallar:
+- Bastan sona TEK BIR olay, AYNI karakterler, AYNI mekan ve AYNI soru islenecek.
+- Konudan konuya atlamak, araya alakasiz genel psikoloji bilgisi veya baska bir ornek sikistirmak KESINLIKLE YASAK.
+- Her cumle bir onceki cumlenin dogrudan devami olacak; izleyici tek bir mini hikaye/vaka izledigini net hissedecek.
+- Dil keskin, kisa cumleli, merak uyandiran ve duzgun Turkce karakterli (ç, ğ, ı, İ, ö, ş, ü) olacak. Bos giris selami yok!
 - "Beğen", "yorum yap", "takip et", "çift tıkla" gibi etkileşim tuzağı ifadelerini KESINLIKLE kullanma.
-- Her ekranda dikkat cekecek 1-2 kilit kelimeyi tek yildiz icinde isaretle (ornek: *tuzak*, *3 saniye*, *yalan*).
-- Izleyiciyi arkadasina DM'den gondermeye ve dusunmeye iten acik uclu sorular kullan.
-- Hashtag alaninda `#kesfet`, `#viral`, `#reels`, `#fyp` gibi genel spam etiketler YASAK; yalnizca o bolumun spesifik konusuna uygun Turkce etiketler yaz (`#zihindosyasi` otomatik eklenecegi icin listeye yazma).
-- Emoji sayisini abartma (en fazla 1-2 adet veya hic).
+- Her ekranda dikkat cekecek 1-2 kilit kelimeyi tek yildiz icinde isaretle (ornek: *tuzak*, *kilit*, *yalan*).
+- Hashtag alaninda `#kesfet`, `#viral`, `#reels`, `#fyp` gibi genel etiketler YASAK; yalnizca bu olayin konusuna uygun Turkce etiketler yaz (`#zihindosyasi` otomatik eklenecegi icin listeye yazma).
+- Emoji kullanma veya en fazla 1 adet kullan.
 - YALNIZCA gecerli JSON dondur, baska aciklama yazma.
 """
 
-    if mode == "REELS":
-        return base_rules + """
-Format: 42-55 saniyelik yuksek tempolu, merak ve gerilim dolu sesli Instagram REELS senaryosu (toplam 115-145 kelime).
-Her sahne hizli ritimli olmali ve izleyiciyi bir sonraki saniyeye kilitlemeli.
-Istenen JSON semasi:
-{
-  "topic_key": "kisa-benzersiz-slug",
-  "badge": "Bu bolume en uygun TEK bir kisa etiket (yalnizca 1-2 kelime, ornek: GİZEM VAKASI veya KARAR TESTİ veya PSİKOLOJİ veya YALAN ANALİZİ — asla | isareti kullanma ve birden fazla etiket birlestirme)",
-  "hook": "Ilk 2 saniyede kaydirmayi durduracak 6-10 kelimelik sok edici kanca (*vurgu* ile)",
-  "scenes": [
-    {"label": "SENARYO", "text": "Ortami ve riski net kuran gerilimli sahne (15-20 kelime, *vurgu* kullan)"},
-    {"label": "İPUCU 1", "text": "Dikkatli izleyicinin fark edecegi ilk somut detay (15-20 kelime, *vurgu* kullan)"},
-    {"label": "İPUCU 2", "text": "Ilk dusunceyi bozan celiskili ikinci ipucu (15-20 kelime, *vurgu* kullan)"},
-    {"label": "TUZAK", "text": "Cogu kisinin yanildigi psikolojik nokta (14-18 kelime, *vurgu* kullan)"},
-    {"label": "KIRILMA", "text": "Beklenmedik gercek veya zaman baskisi yaratan son hamle (15-20 kelime, *vurgu* kullan)"}
-  ],
-  "decision": "Izleyicinin secim yapmasi gereken net iki yol veya kritik detay (12-16 kelime, *vurgu* kullan)",
-  "question_cta": "Arkadasina gonderip tartisacagi vurucu kapanis sorusu (10-14 kelime, *vurgu* kullan)",
-  "caption": "Merak uyandiran kisa aciklama + tek soru (hashtag ekleme)",
-  "hashtags": ["bu_vakanin_konusuna_ozel_1", "bu_vakanin_konusuna_ozel_2", "bu_vakanin_konusuna_ozel_3", "bu_vakanin_konusuna_ozel_4"]
-}
-"""
+    if mode == "REELS" and fmt:
+        s_labels = fmt["scene_labels"]
+        s_guides = fmt["scene_guides"]
+        scenes_schema = ",\n".join(
+            f'    {{"label": "{lbl}", "text": "{guide} (*vurgu* kullan)"}}'
+            for lbl, guide in zip(s_labels, s_guides)
+        )
+        return base_rules + (
+            f'\nFormat: {fmt["name"]} — 42-55 saniyelik tek parca, baglantili sesli Instagram REELS senaryosu (toplam 115-145 kelime).\n'
+            'Once `core_story`, `characters_and_setting` ve `twist_and_logic` alanlarini yaz; '
+            'ardindan `hook`, `scenes`, `decision` ve `question_cta` alanlarinin TAMAMINI sadece bu tek olaydan uret.\n'
+            'Istenen JSON semasi:\n{\n'
+            '  "topic_key": "kisa-benzersiz-slug",\n'
+            f'  "badge": "{fmt["badge_hint"]}",\n'
+            '  "core_story": "Tek cumlelik ana olay ozeti (ornek: Gece elektrikler kesildiginde mutfakta kaybolan saati 3 ev arkadasindan hangisi aldi?)",\n'
+            '  "characters_and_setting": "Bu bolum boyunca degismeyecek tek mekan ve kisiler",\n'
+            '  "twist_and_logic": "Olaydaki gercek celiski veya secim dengesi (tum ipuclari buna baglanacak)",\n'
+            '  "hook": "Ayni bu olayi ilk 2 saniyede merak ettiren 6-10 kelimelik kanca (*vurgu* ile)",\n'
+            '  "scenes": [\n' + scenes_schema + '\n  ],\n'
+            f'  "decision": "{fmt["decision_guide"]} (*vurgu* kullan)",\n'
+            f'  "question_cta": "{fmt["cta_guide"]} (*vurgu* kullan)",\n'
+            '  "caption": "Yalnizca bu olay hakkinda merak uyandiran kisa aciklama + tek soru (hashtag ekleme)",\n'
+            '  "hashtags": ["bu_olaya_ozel_1", "bu_olaya_ozel_2", "bu_olaya_ozel_3", "bu_olaya_ozel_4"]\n'
+            '}\n'
+        )
+
     if mode == "CAROUSEL":
         return base_rules + """
-Format: 6 slaytlik yuksek kaydetmeli Instagram CAROUSEL gonderisi (4:5).
+Format: 6 slaytlik tek konuya odakli yuksek kaydetmeli Instagram CAROUSEL gonderisi (4:5).
+Once `core_story` alaninda tek ana konuyu kilitle; 4 slayt ve kapanis yalnizca bu tek konuyu adim adim acsin.
 Istenen JSON semasi:
 {
   "topic_key": "kisa-benzersiz-slug",
+  "core_story": "Tum 6 slaytin bagli oldugu tek konu ozeti",
   "cover_tag": "TEK bir kisa etiket (en fazla 2 kelime, ornek: PSİKOLOJİ veya GİZEM VAKASI — | isareti kullanma)",
   "cover_title": "Merak uyandiran kapak basligi (en fazla 7 kelime, *vurgu* kullan)",
   "cover_sub": "Alt satir aciklama (en fazla 12 kelime)",
   "slides": [
-    {"title": "1. Madde veya İpucu Başlığı", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"},
-    {"title": "2. Madde veya İpucu Başlığı", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"},
-    {"title": "3. Madde veya İpucu Başlığı", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"},
-    {"title": "4. Madde veya Kırılma Noktası", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"}
+    {"title": "1. Madde veya Adım Başlığı", "body": "Net, somut, ayni konuyu acan analiz (22-34 kelime, *vurgu* kullan)"},
+    {"title": "2. Madde veya Adım Başlığı", "body": "Net, somut, ayni konuyu acan analiz (22-34 kelime, *vurgu* kullan)"},
+    {"title": "3. Madde veya Adım Başlığı", "body": "Net, somut, ayni konuyu acan analiz (22-34 kelime, *vurgu* kullan)"},
+    {"title": "4. Madde veya Kırılma Noktası", "body": "Net, somut, ayni konuyu acan analiz (22-34 kelime, *vurgu* kullan)"}
   ],
   "cta_title": "Sonuç / Senin Kararın",
-  "cta_body": "Okuyucuyu dusunduren ve arkadasina sormaya iten kisa kapanis notu (18-26 kelime, *vurgu* kullan)",
+  "cta_body": "Ayni konuyu toparlayan ve arkadasina sormaya iten kisa kapanis notu (18-26 kelime, *vurgu* kullan)",
   "caption": "Kaydetme degeri yuksek kisa aciklama + tek soru (hashtag ekleme)",
   "hashtags": ["bu_konuya_ozel_1", "bu_konuya_ozel_2", "bu_konuya_ozel_3", "bu_konuya_ozel_4"]
 }
 """
     return base_rules + """
-Format: Instagram STORY (9:16) icin vurucu tek ekranlik gunluk soru/senaryo karti.
+Format: Instagram STORY (9:16) icin tek bir net olay veya ikilem sorusu karti.
 Istenen JSON semasi:
 {
   "topic_key": "kisa-benzersiz-slug",
   "kicker": "TEK bir kisa etiket (en fazla 2 kelime, ornek: GÜNÜN DOSYASI veya KARAR TESTİ — | isareti kullanma)",
-  "main_text": "Dikkat cekici senaryo veya psikolojik soru (12-20 kelime, *vurgu* kullan)",
-  "sub_text": "A/B secenegi veya kisa dusunce notu (8-14 kelime)",
+  "main_text": "Tek bir net senaryo veya psikolojik soru (12-20 kelime, *vurgu* kullan)",
+  "sub_text": "Ayni sorunun A/B secenegi veya kisa ipucu (8-14 kelime)",
   "tag": "Cevabını düşün — akşam devam dosyası geliyor."
 }
 """
 
 
-def generate_content_json(mode: str, state: dict, now_trt: datetime) -> dict:
+def _call_gemini(client: genai.Client, prompt: str, temperature: float = 0.55) -> str:
+    if types is not None:
+        try:
+            cfg = types.GenerateContentConfig(
+                temperature=temperature,
+                response_mime_type="application/json",
+            )
+            resp = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=cfg,
+            )
+            return resp.text or ""
+        except Exception as exc:
+            print(f"[WARN] Configli Gemini cagrisi basarisiz, sade cagri deneniyor: {exc}")
+    resp = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
+    return resp.text or ""
+
+
+def verify_and_polish_story(client: genai.Client, mode: str, data: dict, fmt: dict | None) -> dict:
+    if mode != "REELS" or not fmt:
+        return data
+    review_prompt = (
+        "Sen titiz bir senaryo editorusun. Asagidaki Reels JSON taslagini bastan sona oku.\n"
+        "Gorevin:\n"
+        "1) Videonun BASI (hook), ORTASI (scenes) ve SONU (decision, question_cta) "
+        "TEK BIR olay, AYNI karakterler, AYNI mekan ve AYNI soru etrafinda mi akiyor kontrol et.\n"
+        "2) Eger arada konu kopuklugu, farkli bir senaryoya gecis, alakasiz genel psikoloji bilgisi "
+        "veya celiskili bir sonuc varsa, core_story ve characters_and_setting omurgasina sadik kalarak "
+        "sahneleri tek parca, surukleyici ve tamamen tutarli bicimde duzelt.\n"
+        "3) *tek yildiz* vurgularini koru, 'beğen/yorum yap/takip et/çift tıkla' kullanma, "
+        "duzgun Turkce karakter kullan ve toplam uzunlugu 110-145 kelime civarinda tut.\n"
+        "4) JSON anahtarlarini, badge degerini ve 5 sahne sayisini koru; YALNIZCA gecerli JSON dondur.\n\n"
+        "Format: " + fmt["name"] + "\n"
+        "Taslak JSON:\n" + json.dumps(data, ensure_ascii=False)
+    )
+    try:
+        raw = _call_gemini(client, review_prompt, temperature=0.3)
+        reviewed = extract_json(raw)
+        if validate_content_data(mode, reviewed):
+            if not reviewed.get("topic_key"):
+                reviewed["topic_key"] = data.get("topic_key", "")
+            if not reviewed.get("hashtags"):
+                reviewed["hashtags"] = data.get("hashtags", [])
+            if not reviewed.get("core_story"):
+                reviewed["core_story"] = data.get("core_story", "")
+            reviewed["badge"] = fmt["badge_hint"]
+            print("[COHERENCE] Tutarlilik kontrolu tamamlandi.")
+            return reviewed
+    except Exception as exc:
+        print(f"[WARN] Tutarlilik kontrolu atlandi: {exc}")
+    return data
+
+
+def generate_content_json(mode: str, state: dict, now_trt: datetime) -> tuple[dict, dict | None]:
     if not GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY tanimli degil.")
     client = genai.Client(api_key=GEMINI_API_KEY)
-    prompt = build_prompt(mode, state, now_trt)
+    fmt = REEL_FORMATS[(state.get("episode", 0)) % len(REEL_FORMATS)] if mode == "REELS" else None
+    prompt = build_prompt(mode, state, now_trt, fmt=fmt)
     last_err = None
     for attempt in range(2):
         try:
-            resp = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
-            data = extract_json(resp.text or "")
+            raw_text = _call_gemini(client, prompt, temperature=0.55)
+            data = extract_json(raw_text)
+            if not validate_content_data(mode, data):
+                raise ValueError(f"Eksik/gecersiz JSON semasi: {str(data)[:300]}")
             if not data.get("topic_key"):
                 data["topic_key"] = f"{mode.lower()}-{int(time.time())}"
-            return data
+            if fmt:
+                data["badge"] = fmt["badge_hint"]
+                data = verify_and_polish_story(client, mode, data, fmt)
+            return data, fmt
         except Exception as exc:
             last_err = exc
             print(f"[WARN] Gemini deneme {attempt + 1} basarisiz: {exc}")
@@ -751,7 +922,7 @@ def generate_content_json(mode: str, state: dict, now_trt: datetime) -> dict:
 
 def render_story_image(data: dict, episode: int, palette: dict, out_path: Path) -> None:
     w, h = 1080, 1920
-    img = draw_cinematic_bg(w, h, palette, motif_idx=episode, intensity=1.1).convert("RGBA")
+    img = draw_cinematic_bg(w, h, palette, motif_idx=episode, glow_shift=0, intensity=1.1).convert("RGBA")
     draw = ImageDraw.Draw(img, "RGBA")
 
     f_ep = load_font(32, "display")
@@ -862,7 +1033,7 @@ def render_carousel_slides(data: dict, episode: int, palette: dict) -> list[str]
 
     total = len(slides_to_render)
     for n, item in enumerate(slides_to_render, start=1):
-        img = draw_cinematic_bg(w, h, palette, motif_idx=episode + n, intensity=1.05).convert("RGBA")
+        img = draw_cinematic_bg(w, h, palette, motif_idx=episode, glow_shift=n, intensity=1.05).convert("RGBA")
         draw = ImageDraw.Draw(img, "RGBA")
 
         f_tag = load_font(32, "display")
@@ -986,7 +1157,6 @@ def render_reel_chunk_overlay(
     chunk_tokens: list[tuple[str, bool]],
     beat_idx: int,
     total_beats: int,
-    remaining_s: int,
     palette: dict,
     out_png: Path,
     is_hero: bool = False,
@@ -1001,28 +1171,16 @@ def render_reel_chunk_overlay(
     img = Image.alpha_composite(img, band)
     draw = ImageDraw.Draw(img, "RGBA")
 
-    # Ust ilerleme cubugu rayi
+    # Ust ince ilerleme cubugu rayi
     draw.rounded_rectangle([0, 124, w, 134], radius=0, fill=(255, 255, 255, 58))
 
-    # Sag ust: Dosya no + kalan saniye sayaci (once genisligi hesapla ki rozet asla cakismasin)
+    # Sag ust: Dosya no (sayac kaldirildi, sol rozetle ayni hizada ortalandi)
     ep_text = f"DOSYA #{episode:02d}"
-    f_ep = load_font(32, "display")
+    f_ep = load_font(34, "display")
     eb = draw.textbbox((0, 0), ep_text, font=f_ep)
     ep_w, ep_h = eb[2] - eb[0], eb[3] - eb[1]
     ep_x = w - 68 - ep_w
-    draw.text((ep_x - eb[0], 190 - ep_h / 2 - eb[1]), ep_text, font=f_ep, fill=(235, 238, 245, 240))
-
-    timer_text = f"00:{max(0, remaining_s):02d}"
-    f_timer = load_font(30, "display")
-    tb = draw.textbbox((0, 0), timer_text, font=f_timer)
-    tw, th = tb[2] - tb[0], tb[3] - tb[1]
-    t_pad_x, t_pad_y = 18, 9
-    bx2 = w - 68
-    bx1 = bx2 - (tw + t_pad_x * 2)
-    by1 = 226
-    by2 = by1 + max(46, th + t_pad_y * 2)
-    draw.rounded_rectangle([bx1, by1, bx2, by2], radius=10, fill=(0, 0, 0, 175), outline=(*palette["accent"], 215), width=2)
-    draw.text((bx1 + t_pad_x - tb[0], by1 + (by2 - by1 - th) / 2 - tb[1]), timer_text, font=f_timer, fill=(*palette["accent"], 255))
+    draw.text((ep_x - eb[0], 202 - ep_h / 2 - eb[1]), ep_text, font=f_ep, fill=(235, 238, 245, 240))
 
     # Sol ust rozet — metnin gercek genisligine gore tam saran dinamik kutu
     clean_badge = clean_badge_text(badge, fallback="GİZEM VAKASI")
@@ -1234,17 +1392,17 @@ def build_sfx_bed_wav(total_dur: float, beat_starts: list[float], out_wav: Path)
     buf = array.array("h", [0]) * n_samples
     hit_set = [int(round(t * sr)) for t in beat_starts]
 
-    tick_positions: set[int] = set()
+    # Sabit ritimli hafif gerilim nabzi (sayac gibi hizlanmaz)
+    pulse_positions: set[int] = set()
     t_cursor = 0.0
     while t_cursor < total_dur:
-        tick_positions.add(int(round(t_cursor * sr)))
-        remaining = total_dur - t_cursor
-        t_cursor += 0.33 if remaining < 9.0 else 0.50
+        pulse_positions.add(int(round(t_cursor * sr)))
+        t_cursor += 0.58
 
     two_pi = 2.0 * math.pi
     for i in range(n_samples):
         t = i / sr
-        lfo = 0.65 + 0.35 * math.sin(two_pi * 0.38 * t)
+        lfo = 0.65 + 0.35 * math.sin(two_pi * 0.35 * t)
         drone = (
             0.052 * math.sin(two_pi * 55.0 * t)
             + 0.028 * math.sin(two_pi * 82.41 * t)
@@ -1253,13 +1411,13 @@ def build_sfx_bed_wav(total_dur: float, beat_starts: list[float], out_wav: Path)
         val = int(drone * 32767)
         buf[i] = 32767 if val > 32767 else (-32767 if val < -32767 else val)
 
-    tick_len = int(0.024 * sr)
-    for pos in tick_positions:
-        end = min(n_samples, pos + tick_len)
+    pulse_len = int(0.028 * sr)
+    for pos in pulse_positions:
+        end = min(n_samples, pos + pulse_len)
         for j in range(pos, end):
             dt = (j - pos) / sr
-            env = math.exp(-dt * 190.0)
-            sig = env * (0.085 * math.sin(two_pi * 1420.0 * dt) + 0.04 * math.sin(two_pi * 2840.0 * dt))
+            env = math.exp(-dt * 150.0)
+            sig = env * (0.045 * math.sin(two_pi * 920.0 * dt) + 0.025 * math.sin(two_pi * 1840.0 * dt))
             v = buf[j] + int(sig * 32767)
             buf[j] = 32767 if v > 32767 else (-32767 if v < -32767 else v)
 
@@ -1282,16 +1440,19 @@ def build_sfx_bed_wav(total_dur: float, beat_starts: list[float], out_wav: Path)
         wf.writeframes(buf.tobytes())
 
 
-def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -> str:
+def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path, fmt: dict | None = None) -> str:
     tmp_dir = OUTPUT_DIR / "tmp_reels"
     tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    decision_label = fmt["decision_label"] if fmt else "KARAR ANI"
+    cta_label = fmt["cta_label"] if fmt else "SENİN KARARIN"
 
     segments: list[dict] = [{"label": "DİKKAT", "text": data["hook"], "hero": True}]
     for sc in data.get("scenes", [])[:5]:
         segments.append({"label": sc["label"], "text": sc["text"], "hero": False})
     if data.get("decision"):
-        segments.append({"label": "KARAR ANI", "text": data["decision"], "hero": True})
-    segments.append({"label": "SENİN HAMLEN", "text": data["question_cta"], "hero": True})
+        segments.append({"label": decision_label, "text": data["decision"], "hero": True})
+    segments.append({"label": cta_label, "text": data["question_cta"], "hero": True})
 
     raw_mp3s = asyncio.run(synth_all_beats([s["text"] for s in segments], tmp_dir))
     trimmed_wavs: list[Path] = []
@@ -1316,7 +1477,7 @@ def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -
 
     print(f"[REELS] toplam sure={total_dur:.2f}s | sahne={len(segments)} | handle=@{IG_HANDLE}")
 
-    badge = clean_badge_text(data.get("badge", ""), fallback="GİZEM VAKASI")
+    badge = clean_badge_text(data.get("badge", ""), fallback=(fmt["badge_hint"] if fmt else "GİZEM VAKASI"))
     total_beats = len(segments)
     seg_videos: list[Path] = []
     chunk_global_idx = 0
@@ -1324,7 +1485,8 @@ def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -
 
     for b_idx, (seg, b_start, b_dur) in enumerate(zip(segments, beat_starts, beat_durs), start=1):
         is_twist = b_idx in (1, total_beats - 1, total_beats)
-        bg_img = draw_cinematic_bg(1200, 2133, palette, motif_idx=episode + b_idx, intensity=1.22 if is_twist else 1.0)
+        # Bolum icinde ayni gorsel motif korunur, sadece isik acisi yumusak degisir
+        bg_img = draw_cinematic_bg(1200, 2133, palette, motif_idx=episode, glow_shift=b_idx, intensity=1.22 if is_twist else 1.0)
         bg_path = tmp_dir / f"bg_{b_idx:02d}.jpg"
         bg_img.save(bg_path, "JPEG", quality=92)
 
@@ -1349,7 +1511,6 @@ def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -
             frame_cursor += frames
             sub_cursor = target_end_t
 
-            remaining_s = max(0, int(math.ceil(total_dur - actual_start_t)))
             overlay_path = tmp_dir / f"ov_{chunk_global_idx:02d}.png"
             render_reel_chunk_overlay(
                 badge=badge,
@@ -1358,7 +1519,6 @@ def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -
                 chunk_tokens=ch_tokens,
                 beat_idx=b_idx,
                 total_beats=total_beats,
-                remaining_s=remaining_s,
                 palette=palette,
                 out_png=overlay_path,
                 is_hero=seg["hero"],
@@ -1461,7 +1621,7 @@ def stage_generate(mode_arg: str) -> None:
     palette = PALETTES[episode % len(PALETTES)]
 
     print(f"[GEN] {now_trt.isoformat()} | mode={mode} | episode=#{episode:02d} | model={GEMINI_MODEL} | handle=@{IG_HANDLE}")
-    data = generate_content_json(mode, state, now_trt)
+    data, fmt = generate_content_json(mode, state, now_trt)
 
     files: list[str] = []
     caption = ""
@@ -1472,7 +1632,7 @@ def stage_generate(mode_arg: str) -> None:
         files = render_carousel_slides(data, episode, palette)
         caption = build_clean_caption(data)
     else:
-        fname = render_reels_video(data, episode, palette, OUTPUT_DIR / "latest.mp4")
+        fname = render_reels_video(data, episode, palette, OUTPUT_DIR / "latest.mp4", fmt=fmt)
         files = [fname]
         caption = build_clean_caption(data)
 
@@ -1480,6 +1640,7 @@ def stage_generate(mode_arg: str) -> None:
         "mode": mode,
         "episode": episode,
         "topic_key": data.get("topic_key", ""),
+        "core_story": data.get("core_story", ""),
         "caption": caption,
         "files": files,
         "generated_at": now_trt.isoformat(),
@@ -1488,7 +1649,7 @@ def stage_generate(mode_arg: str) -> None:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
 
     tags_preview = " ".join(re.findall(r"#\S+", caption))
-    print(f"[GEN OK] files={files} | topic={manifest['topic_key']} | tags={tags_preview}")
+    print(f"[GEN OK] files={files} | topic={manifest['topic_key']} | core_story={manifest['core_story']} | tags={tags_preview}")
 
 
 def wait_for_url(url: str, timeout_s: int = 90) -> None:
