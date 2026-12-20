@@ -1,22 +1,26 @@
 import argparse
+import array
 import asyncio
 import json
+import math
 import os
 import random
 import re
 import shutil
 import subprocess
 import time
+import wave
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import edge_tts
 import requests
 from google import genai
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 TRT = timezone(timedelta(hours=3))
 OUTPUT_DIR = Path("output")
+FONTS_DIR = Path(".fonts")
 STATE_PATH = Path("state.json")
 MANIFEST_PATH = OUTPUT_DIR / "manifest.json"
 
@@ -30,21 +34,165 @@ TG_BOT_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
 REPO_SLUG = (os.environ.get("REPO_SLUG") or os.environ.get("GITHUB_REPOSITORY") or "").strip()
 TTS_VOICE = os.environ.get("TTS_VOICE") or "tr-TR-AhmetNeural"
+TTS_RATE = os.environ.get("TTS_RATE") or "+17%"
+TTS_PITCH = os.environ.get("TTS_PITCH") or "-3Hz"
+FPS = 30
 
 PALETTES = [
-    {"bg1": (12, 12, 18), "bg2": (34, 14, 22), "accent": (239, 68, 68), "card": (24, 22, 30), "muted": (180, 178, 192)},
-    {"bg1": (10, 14, 20), "bg2": (18, 30, 44), "accent": (245, 158, 11), "card": (20, 26, 36), "muted": (175, 186, 200)},
-    {"bg1": (9, 16, 20), "bg2": (12, 36, 42), "accent": (45, 212, 191), "card": (16, 28, 34), "muted": (168, 192, 195)},
-    {"bg1": (14, 11, 22), "bg2": (32, 18, 48), "accent": (192, 132, 252), "card": (26, 20, 38), "muted": (186, 176, 204)},
+    {
+        "bg1": (10, 8, 12),
+        "bg2": (38, 10, 18),
+        "accent": (255, 46, 67),
+        "accent2": (255, 145, 77),
+        "card": (20, 16, 24),
+        "muted": (196, 192, 206),
+        "hex": "FF2E43",
+    },
+    {
+        "bg1": (9, 12, 18),
+        "bg2": (36, 22, 10),
+        "accent": (255, 183, 3),
+        "accent2": (255, 72, 66),
+        "card": (18, 20, 28),
+        "muted": (198, 204, 214),
+        "hex": "FFB703",
+    },
+    {
+        "bg1": (7, 13, 18),
+        "bg2": (10, 42, 48),
+        "accent": (0, 245, 212),
+        "accent2": (255, 59, 92),
+        "card": (12, 24, 30),
+        "muted": (184, 208, 212),
+        "hex": "00F5D4",
+    },
+    {
+        "bg1": (12, 8, 20),
+        "bg2": (44, 14, 52),
+        "accent": (199, 125, 255),
+        "accent2": (255, 56, 100),
+        "card": (22, 16, 34),
+        "muted": (202, 190, 218),
+        "hex": "C77DFF",
+    },
 ]
 
 SEED_CATEGORIES = [
-    "psikolojik ikilem ve karar testi",
-    "3 ipucuyla gizem / yalan tespiti vakası",
-    "hayatta kalma strateji senaryosu",
-    "karanlık psikoloji ve insan davranışı analizi",
-    "sosyal zeka ve manipülasyon işaretleri",
+    "psikolojik ikilem ve hayatta kalma karar testi",
+    "3 ipucuyla gizem ve yalan tespiti vakası",
+    "karanlık psikoloji ve manipülasyon senaryosu",
+    "zamana karşı strateji ve kaçış vakası",
+    "sosyal zeka ve insan davranışı analizi",
 ]
+
+TOPIC_HASHTAG_RULES = [
+    (("yalan", "aldat", "doğru", "dogru", "itiraf", "şüphe", "suphe"), ["yalananalizi", "bedendili", "insanpsikolojisi"]),
+    (("manipül", "manipul", "narsist", "gaslight", "kontrol", "tuzak"), ["manipulasyon", "karanlikpsikoloji", "farkindalik"]),
+    (("cinayet", "katil", "suç", "suc", "ceset", "delil", "dedektif", "polis", "ipucu", "gizem", "vaka"), ["gizemvakalari", "dedektiflik", "sucvakalari", "gizem"]),
+    (("kaçış", "kacis", "hayatta", "sığın", "sigin", "tutsak", "kilit", "ada", "orman", "deprem"), ["hayattakalma", "strateji", "karartesti"]),
+    (("ikilem", "seçim", "secim", "karar", "hangi", "kapı", "kapi", "düğme", "dugme"), ["karartesti", "ikilem", "senaryo"]),
+    (("zaman", "saniye", "dakika", "saat", "geri sayım", "acele"), ["zamanakarsi", "dikkattesti", "odak"]),
+    (("ilişki", "iliski", "aşk", "ask", "sevgili", "arkadaş", "arkadas", "güven", "guven"), ["iliskipsikolojisi", "insaniliskileri", "psikoloji"]),
+    (("hafıza", "hafiza", "rüya", "ruya", "bilinç", "bilinc", "zihin", "beyin", "zeka"), ["zihintesti", "zekasorusu", "bilincalti"]),
+]
+
+FONT_URLS = {
+    "display": "https://fonts.googleapis.com/css?family=Oswald:700&subset=latin,latin-ext",
+    "bold": "https://fonts.googleapis.com/css?family=Montserrat:800&subset=latin,latin-ext",
+    "reg": "https://fonts.googleapis.com/css?family=Montserrat:600&subset=latin,latin-ext",
+}
+
+FONT_CACHE: dict[str, str] = {}
+
+
+def tr_upper(text: str) -> str:
+    return text.replace("i", "İ").replace("ı", "I").upper()
+
+
+def tr_lower(text: str) -> str:
+    return text.replace("İ", "i").replace("I", "ı").lower()
+
+
+def clean_badge_text(raw: str, fallback: str = "GİZEM VAKASI") -> str:
+    s = (raw or "").strip()
+    if not s:
+        return fallback
+    first = re.split(r"[|/•]+", s)[0].strip()
+    words = [w for w in first.split() if w]
+    if not words:
+        return fallback
+    return tr_upper(" ".join(words[:3]))
+
+
+def sanitize_hashtag(tag: str) -> str:
+    t = tr_lower(tag.strip()).lstrip("#")
+    if t.startswith("zihindosyasi"):
+        return "zihindosyasi"
+    t = re.sub(r"[^a-z0-9ğüşiöçı]", "", t)
+    return t
+
+
+def build_clean_caption(data: dict) -> str:
+    raw_caption = (data.get("caption") or "").strip()
+    inline_tags = re.findall(r"#([^\s#]+)", raw_caption)
+    body = re.sub(r"(?:\s*#[^\s#]+)+", "", raw_caption).strip()
+    body = re.sub(r"\n{3,}", "\n\n", body).strip()
+
+    banned = {
+        "fyp", "foryou", "foryoupage", "kesfet", "keşfet", "reels", "reelsinstagram",
+        "viral", "explore", "explorepage", "instagram", "trending", "like", "follow",
+        "takip", "begeni", "beğeni", "ai", "aivideo", "kesfetteyiz",
+    }
+
+    chosen: list[str] = []
+    seen: set[str] = set()
+
+    def _add(raw_tag: str) -> None:
+        t = sanitize_hashtag(raw_tag)
+        if not t or len(t) < 3 or t in banned or t == "zihindosyasi" or t in seen:
+            return
+        seen.add(t)
+        chosen.append(t)
+
+    raw_list = data.get("hashtags") or []
+    if isinstance(raw_list, str):
+        raw_list = re.split(r"[\s,]+", raw_list)
+    for item in raw_list:
+        _add(str(item))
+
+    if len(chosen) < 4:
+        for item in inline_tags:
+            _add(item)
+
+    if len(chosen) < 4:
+        haystack = tr_lower(
+            " ".join([
+                str(data.get("topic_key", "")),
+                str(data.get("badge", "")),
+                str(data.get("cover_tag", "")),
+                str(data.get("cover_title", "")),
+                str(data.get("hook", "")),
+                " ".join(str(s.get("text", "")) for s in (data.get("scenes") or []) if isinstance(s, dict)),
+                " ".join(str(s.get("title", "")) for s in (data.get("slides") or []) if isinstance(s, dict)),
+            ])
+        )
+        for keywords, tags in TOPIC_HASHTAG_RULES:
+            if any(kw in haystack for kw in keywords):
+                for tg in tags:
+                    _add(tg)
+                    if len(chosen) >= 4:
+                        break
+            if len(chosen) >= 4:
+                break
+
+    for default_tg in ("psikoloji", "gizem", "karartesti", "zihintesti"):
+        if len(chosen) >= 4:
+            break
+        _add(default_tg)
+
+    final_tags = chosen[:5] + ["zihindosyasi"]
+    tag_line = " ".join(f"#{t}" for t in final_tags)
+    return f"{body}\n\n{tag_line}".strip() if body else tag_line
 
 
 def load_state() -> dict:
@@ -72,81 +220,412 @@ def notify_telegram(text: str) -> None:
         print(f"[WARN] Telegram bildirimi gonderilemedi: {exc}")
 
 
-def find_font(bold: bool = False) -> str:
-    candidates_bold = [
-        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        "C:/Windows/Fonts/arialbd.ttf",
-    ]
-    candidates_reg = [
-        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "C:/Windows/Fonts/arial.ttf",
-    ]
-    for path in (candidates_bold if bold else candidates_reg):
+def _font_supports_turkish(font_path: Path) -> bool:
+    try:
+        font = ImageFont.truetype(str(font_path), 48)
+        missing_mask = font.getmask("\u0378")
+        missing_bytes = bytes(missing_mask)
+        missing_size = missing_mask.size
+        for ch in "ğüşiöçİĞÜŞÖÇAZaz09":
+            m = font.getmask(ch)
+            if m.size == missing_size and bytes(m) == missing_bytes:
+                return False
+        return True
+    except Exception:
+        return False
+
+
+def _download_google_font(kind: str, css_url: str) -> str | None:
+    FONTS_DIR.mkdir(parents=True, exist_ok=True)
+    dest = FONTS_DIR / f"{kind}.ttf"
+    if dest.exists() and dest.stat().st_size > 25_000 and _font_supports_turkish(dest):
+        return str(dest)
+    try:
+        r = requests.get(css_url, timeout=15)
+        if r.status_code != 200:
+            return None
+        matches = re.findall(r"url\((https://[^)]+\.ttf)\)", r.text)
+        if not matches:
+            return None
+        fr = requests.get(matches[-1], timeout=20)
+        data = fr.content
+        if fr.status_code != 200 or len(data) < 25_000:
+            return None
+        if data[:4] not in (b"\x00\x01\x00\x00", b"OTTO", b"true"):
+            return None
+        dest.write_bytes(data)
+        if _font_supports_turkish(dest):
+            print(f"[FONT] Indirildi ({kind}): {dest.name} ({len(data)} byte)")
+            return str(dest)
+        dest.unlink(missing_ok=True)
+    except Exception as exc:
+        print(f"[WARN] Font indirilemedi ({kind}): {exc}")
+    return None
+
+
+def find_font(kind: str = "bold") -> str:
+    if kind in FONT_CACHE:
+        return FONT_CACHE[kind]
+
+    if kind in FONT_URLS:
+        dl = _download_google_font(kind, FONT_URLS[kind])
+        if dl:
+            FONT_CACHE[kind] = dl
+            return dl
+
+    fallbacks = {
+        "display": [
+            "/usr/share/fonts/truetype/noto/NotoSans-Black.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-ExtraBold.ttf",
+            "/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Black.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "C:/Windows/Fonts/impact.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
+        ],
+        "bold": [
+            "/usr/share/fonts/truetype/noto/NotoSans-ExtraBold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Bold.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
+        ],
+        "reg": [
+            "/usr/share/fonts/truetype/noto/NotoSans-Medium.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Medium.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-M.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "C:/Windows/Fonts/arial.ttf",
+        ],
+    }
+    for path in fallbacks.get(kind, fallbacks["bold"]):
         if Path(path).exists():
+            FONT_CACHE[kind] = path
             return path
     raise FileNotFoundError("Sistemde Turkce destekli TTF font bulunamadi.")
 
 
-def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(find_font(bold=bold), size=size)
+def load_font(size: int, kind: str = "bold") -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(find_font(kind), size=size)
 
 
-def wrap_lines(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
-    words = text.split()
-    lines: list[str] = []
-    cur = ""
-    for word in words:
-        trial = word if not cur else f"{cur} {word}"
-        bbox = draw.textbbox((0, 0), trial, font=font)
-        if (bbox[2] - bbox[0]) <= max_width:
-            cur = trial
+def draw_pill_badge(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    x: int | None,
+    y_center: int,
+    font_size: int,
+    font_kind: str,
+    max_width: int,
+    bg_fill: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int],
+    outline: tuple[int, int, int, int] | None = None,
+    outline_w: int = 0,
+    with_dot: bool = False,
+    dot_color: tuple[int, int, int, int] | None = None,
+    pad_x: int = 26,
+    pad_y: int = 14,
+    min_height: int = 62,
+    radius: int = 14,
+    canvas_w: int = 1080,
+    align: str = "left",
+) -> tuple[int, int, int, int]:
+    label = text.strip() or "GİZEM VAKASI"
+    dot_r = 9
+    dot_gap = 14
+    extra_left = pad_x + (dot_r * 2 + dot_gap if with_dot else 0)
+    extra_w = extra_left + pad_x
+
+    cur_size = font_size
+    while True:
+        font = load_font(cur_size, font_kind)
+        bbox = draw.textbbox((0, 0), label, font=font)
+        tw = bbox[2] - bbox[0]
+        th = bbox[3] - bbox[1]
+        if tw + extra_w <= max_width or cur_size <= 20:
+            break
+        cur_size -= 2
+
+    pill_w = tw + extra_w
+    pill_h = max(min_height, th + pad_y * 2)
+    if align == "center":
+        x1 = (canvas_w - pill_w) // 2
+    else:
+        x1 = 68 if x is None else x
+    y1 = y_center - pill_h // 2
+    x2 = x1 + pill_w
+    y2 = y1 + pill_h
+
+    draw.rounded_rectangle(
+        [x1, y1, x2, y2],
+        radius=radius,
+        fill=bg_fill,
+        outline=outline,
+        width=outline_w,
+    )
+    if with_dot:
+        dc = dot_color if dot_color is not None else text_color
+        dx = x1 + pad_x + dot_r
+        draw.ellipse([dx - dot_r, y_center - dot_r, dx + dot_r, y_center + dot_r], fill=dc)
+
+    tx = x1 + extra_left - bbox[0]
+    ty = y1 + (pill_h - th) / 2 - bbox[1]
+    draw.text((tx, ty), label, font=font, fill=text_color)
+    return (x1, y1, x2, y2)
+
+
+def parse_highlight_tokens(text: str) -> list[tuple[str, bool]]:
+    normalized = text.replace("**", "*")
+    tokens: list[tuple[str, bool]] = []
+    parts = re.split(r"(\*[^*]+\*)", normalized)
+    for part in parts:
+        if not part:
+            continue
+        is_hl = part.startswith("*") and part.endswith("*") and len(part) > 2
+        clean = part[1:-1] if is_hl else part.replace("*", "")
+        for w in clean.split():
+            if w:
+                tokens.append((w, is_hl))
+    return tokens
+
+
+def ensure_chunk_highlight(tokens: list[tuple[str, bool]]) -> list[tuple[str, bool]]:
+    if any(hl for _, hl in tokens) or not tokens:
+        return tokens
+    stop = {"ama", "ve", "ile", "bir", "bu", "su", "o", "icin", "gibi", "daha", "cok", "her", "sen", "ben", "kadar"}
+    best_idx = 0
+    best_score = -1
+    for i, (w, _) in enumerate(tokens):
+        bare = re.sub(r"[^a-zA-Z0-9ğüşiöçİĞÜŞÖÇ]", "", w)
+        low = tr_lower(bare)
+        score = len(bare)
+        if any(c.isdigit() for c in bare):
+            score += 20
+        if low in stop:
+            score -= 8
+        if score > best_score:
+            best_score = score
+            best_idx = i
+    return [(w, i == best_idx) for i, (w, _) in enumerate(tokens)]
+
+
+def split_tokens_into_chunks(tokens: list[tuple[str, bool]], max_words: int = 5) -> list[list[tuple[str, bool]]]:
+    if len(tokens) <= max_words + 1:
+        return [ensure_chunk_highlight(tokens)]
+    n_chunks = max(2, math.ceil(len(tokens) / max_words))
+    chunk_size = math.ceil(len(tokens) / n_chunks)
+    chunks: list[list[tuple[str, bool]]] = []
+    for i in range(0, len(tokens), chunk_size):
+        seg = tokens[i : i + chunk_size]
+        if seg:
+            chunks.append(ensure_chunk_highlight(seg))
+    return chunks
+
+
+def wrap_tokens(
+    draw: ImageDraw.ImageDraw,
+    tokens: list[tuple[str, bool]],
+    font: ImageFont.FreeTypeFont,
+    max_width: int,
+) -> list[list[tuple[str, bool]]]:
+    lines: list[list[tuple[str, bool]]] = []
+    cur: list[tuple[str, bool]] = []
+    for tok in tokens:
+        trial_str = " ".join([w for w, _ in cur] + [tok[0]])
+        bbox = draw.textbbox((0, 0), trial_str, font=font)
+        if (bbox[2] - bbox[0]) <= max_width or not cur:
+            cur.append(tok)
         else:
-            if cur:
-                lines.append(cur)
-            cur = word
+            lines.append(cur)
+            cur = [tok]
     if cur:
         lines.append(cur)
     return lines
 
 
-def draw_gradient_bg(
+def draw_highlighted_lines(
+    draw: ImageDraw.ImageDraw,
+    lines: list[list[tuple[str, bool]]],
+    font: ImageFont.FreeTypeFont,
+    y_start: int,
+    line_step: int,
+    canvas_w: int,
+    accent: tuple[int, int, int],
+    base_color: tuple[int, int, int] = (248, 250, 252),
+    align: str = "center",
+    x_left: int = 100,
+    stroke_width: int = 5,
+    shadow_offset: tuple[int, int] = (5, 7),
+) -> int:
+    space_w = draw.textlength(" ", font=font)
+    y = y_start
+    sx, sy = shadow_offset
+    for line in lines:
+        word_widths = [draw.textlength(w, font=font) for w, _ in line]
+        total_w = sum(word_widths) + space_w * max(0, len(line) - 1)
+        x = (canvas_w - total_w) / 2 if align == "center" else float(x_left)
+        for (w, is_hl), ww in zip(line, word_widths):
+            draw.text(
+                (x + sx, y + sy),
+                w,
+                font=font,
+                fill=(0, 0, 0, 185),
+                stroke_width=stroke_width,
+                stroke_fill=(0, 0, 0, 140),
+            )
+            color = (*accent, 255) if is_hl else (*base_color, 255)
+            draw.text(
+                (x, y),
+                w,
+                font=font,
+                fill=color,
+                stroke_width=stroke_width,
+                stroke_fill=(6, 6, 10, 240),
+            )
+            x += ww + space_w
+        y += line_step
+    return y
+
+
+def clean_for_tts(text: str) -> str:
+    s = text.replace("**", "").replace("*", "")
+    s = s.replace("—", ", ").replace("–", ", ").replace("//", ", ").replace("/", ", ")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def draw_cinematic_bg(
     width: int,
     height: int,
-    c1: tuple[int, int, int],
-    c2: tuple[int, int, int],
-    accent: tuple[int, int, int],
+    palette: dict,
+    motif_idx: int = 0,
+    intensity: float = 1.0,
 ) -> Image.Image:
+    c1 = palette["bg1"]
+    c2 = palette["bg2"]
+    accent = palette["accent"]
+    accent2 = palette["accent2"]
+
     base = Image.new("RGB", (width, height), c1)
     draw = ImageDraw.Draw(base)
-    for y in range(height):
+    for y in range(0, height, 2):
         t = y / max(1, height - 1)
-        r = int(c1[0] + (c2[0] - c1[0]) * t)
-        g = int(c1[1] + (c2[1] - c1[1]) * t)
-        b = int(c1[2] + (c2[2] - c1[2]) * t)
-        draw.line([(0, y), (width, y)], fill=(r, g, b))
+        wave_t = 0.5 + 0.5 * math.sin(t * math.pi + motif_idx * 0.6)
+        r = int(c1[0] + (c2[0] - c1[0]) * (t * 0.65 + wave_t * 0.35))
+        g = int(c1[1] + (c2[1] - c1[1]) * (t * 0.65 + wave_t * 0.35))
+        b = int(c1[2] + (c2[2] - c1[2]) * (t * 0.65 + wave_t * 0.35))
+        draw.rectangle([0, y, width, y + 2], fill=(r, g, b))
+
+    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+    positions = [
+        ((int(width * 0.18), int(height * 0.20)), (int(width * 0.85), int(height * 0.78))),
+        ((int(width * 0.82), int(height * 0.22)), (int(width * 0.15), int(height * 0.80))),
+        ((int(width * 0.50), int(height * 0.16)), (int(width * 0.50), int(height * 0.86))),
+        ((int(width * 0.22), int(height * 0.72)), (int(width * 0.84), int(height * 0.24))),
+    ]
+    p1, p2 = positions[motif_idx % len(positions)]
+    r1 = int(width * 0.52)
+    r2 = int(width * 0.48)
+    a1 = min(145, int(92 * intensity))
+    a2 = min(115, int(68 * intensity))
+    gdraw.ellipse([p1[0] - r1, p1[1] - r1, p1[0] + r1, p1[1] + r1], fill=(*accent, a1))
+    gdraw.ellipse([p2[0] - r2, p2[1] - r2, p2[0] + r2, p2[1] + r2], fill=(*accent2, a2))
+
+    gdraw.polygon(
+        [
+            (-int(width * 0.1), int(height * 0.18)),
+            (int(width * 0.42), 0),
+            (int(width * 0.72), 0),
+            (int(width * 0.15), int(height * 0.55)),
+        ],
+        fill=(*accent, min(55, int(34 * intensity))),
+    )
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=int(width * 0.11)))
+    img = Image.alpha_composite(base.convert("RGBA"), glow)
 
     overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     odraw = ImageDraw.Draw(overlay)
-    glow_r = int(width * 0.48)
-    for step in range(12, 0, -1):
-        rad = int(glow_r * step / 12)
-        alpha = max(2, int(20 * (1 - step / 13)))
-        odraw.ellipse(
-            [width // 2 - rad, int(height * 0.16) - rad, width // 2 + rad, int(height * 0.16) + rad],
-            fill=(accent[0], accent[1], accent[2], alpha),
+    mode = motif_idx % 4
+    cx, cy = width // 2, int(height * 0.48)
+
+    if mode == 0:
+        for ring_i in range(1, 7):
+            rad = int(width * (0.14 + ring_i * 0.095))
+            start_a = (ring_i * 47 + motif_idx * 30) % 360
+            alpha = max(24, 88 - ring_i * 9)
+            odraw.arc(
+                [cx - rad, cy - rad, cx + rad, cy + rad],
+                start=start_a,
+                end=start_a + 220,
+                fill=(*accent, alpha),
+                width=4 if ring_i % 2 == 0 else 2,
+            )
+            odraw.arc(
+                [cx - rad, cy - rad, cx + rad, cy + rad],
+                start=start_a + 245,
+                end=start_a + 325,
+                fill=(255, 255, 255, 26),
+                width=2,
+            )
+    elif mode == 1:
+        step = max(72, width // 11)
+        for x in range(0, width, step):
+            odraw.line([(x, 0), (x, height)], fill=(255, 255, 255, 18), width=1)
+        for y in range(0, height, step):
+            odraw.line([(0, y), (width, y)], fill=(255, 255, 255, 18), width=1)
+        odraw.line([(0, int(height * 0.28)), (width, int(height * 0.12))], fill=(*accent, 80), width=3)
+        odraw.line([(0, int(height * 0.82)), (width, int(height * 0.68))], fill=(*accent2, 65), width=3)
+    elif mode == 2:
+        for rad in range(160, width, 150):
+            odraw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], outline=(255, 255, 255, 24), width=2)
+        odraw.line([(cx, 0), (cx, height)], fill=(*accent, 42), width=2)
+        odraw.line([(0, cy), (width, cy)], fill=(*accent, 42), width=2)
+        odraw.pieslice(
+            [cx - int(width * 0.65), cy - int(width * 0.65), cx + int(width * 0.65), cy + int(width * 0.65)],
+            start=215,
+            end=265,
+            fill=(*accent, 28),
         )
-    rng = random.Random(height + c2[0])
-    for _ in range(90):
+    else:
+        rng_d = random.Random(motif_idx + 99)
+        for offset in range(-height, width + height, 120):
+            odraw.line([(offset, 0), (offset - int(height * 0.45), height)], fill=(*accent, 22), width=18)
+        for _ in range(10):
+            x0, y0 = rng_d.randint(0, width), rng_d.randint(0, height)
+            x1, y1 = x0 + rng_d.randint(-280, 280), y0 + rng_d.randint(-220, 220)
+            odraw.line([(x0, y0), (x1, y1)], fill=(*accent2, 55), width=2)
+
+    rng = random.Random(motif_idx * 131 + palette["bg2"][0])
+    for _ in range(70):
         px = rng.randint(0, width)
         py = rng.randint(0, height)
-        pr = rng.randint(1, 3)
-        odraw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(255, 255, 255, rng.randint(8, 22)))
+        pr = rng.randint(2, 6)
+        col = accent if rng.random() > 0.45 else (255, 255, 255)
+        odraw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(*col, rng.randint(35, 115)))
 
-    return Image.alpha_composite(base.convert("RGBA"), overlay).convert("RGB")
+    img = Image.alpha_composite(img, overlay)
+
+    vig = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    vdraw = ImageDraw.Draw(vig)
+    margin = int(width * 0.08)
+    vdraw.ellipse(
+        [-margin, -int(height * 0.06), width + margin, height + int(height * 0.06)],
+        outline=(0, 0, 0, 200),
+        width=int(width * 0.24),
+    )
+    vig = vig.filter(ImageFilter.GaussianBlur(radius=int(width * 0.09)))
+    img = Image.alpha_composite(img, vig).convert("RGB")
+
+    noise_l = Image.effect_noise((width, height), 14)
+    noise_rgb = Image.merge("RGB", (noise_l, noise_l, noise_l))
+    img = Image.blend(img, noise_rgb, 0.032)
+    return img
 
 
 def determine_mode(requested: str, now_trt: datetime) -> str:
@@ -155,7 +634,6 @@ def determine_mode(requested: str, now_trt: datetime) -> str:
         return req
     if now_trt.hour < 14 or now_trt.hour >= 21:
         return "STORY"
-    # 14:00 - 20:59 TRT -> Sal(1), Per(3), Cum(4), Paz(6) REELS; diger gunler CAROUSEL
     if now_trt.weekday() in (1, 3, 4, 6):
         return "REELS"
     return "CAROUSEL"
@@ -179,36 +657,42 @@ def build_prompt(mode: str, state: dict, now_trt: datetime) -> str:
     episode_no = state.get("episode", 0) + 1
 
     base_rules = f"""
-Sen Turkiye'deki viral, yuksek DM paylasimli "Zihin Dosyasi" (@{IG_HANDLE}) Instagram hesabinin icerik yonetmenisin.
-Bu bolum numarasi: #{episode_no:02d}
+Sen Turkiye'deki yuksek izlenmeli, hizli tempolu ve gerilimli "Zihin Dosyasi" (@{IG_HANDLE}) Instagram hesabinin icerik yonetmenisin.
+Bolum numarasi: #{episode_no:02d}
 Kategori odagi: {category}
 Zaman dilimi: {time_hint}
 Asla su konulari tekrar etme: {json.dumps(used, ensure_ascii=False)}
 
 Kritik kurallar:
-- Dil dogal, akici, merak uyandiran ve zekice Turkce olacak.
-- "Begen", "yorum yap", "takip et", "cift tikla" gibi etkilesim tuzagi (engagement bait) ifadelerini KESINLIKLE kullanma.
+- Dil keskin, kisa cumleli, merak uyandiran ve duzgun Turkce karakterli (ç, ğ, ı, İ, ö, ş, ü) olacak. Bos uzatma ve giris selami yok!
+- "Beğen", "yorum yap", "takip et", "çift tıkla" gibi etkileşim tuzağı ifadelerini KESINLIKLE kullanma.
+- Her ekranda dikkat cekecek 1-2 kilit kelimeyi tek yildiz icinde isaretle (ornek: *tuzak*, *3 saniye*, *yalan*).
 - Izleyiciyi arkadasina DM'den gondermeye ve dusunmeye iten acik uclu sorular kullan.
+- Hashtag alaninda `#kesfet`, `#viral`, `#reels`, `#fyp` gibi genel spam etiketler YASAK; yalnizca o bolumun spesifik konusuna uygun Turkce etiketler yaz (`#zihindosyasi` otomatik eklenecegi icin listeye yazma).
 - Emoji sayisini abartma (en fazla 1-2 adet veya hic).
 - YALNIZCA gecerli JSON dondur, baska aciklama yazma.
 """
 
     if mode == "REELS":
         return base_rules + """
-Format: 25-35 saniyelik dinamik sesli Instagram REELS senaryosu (toplam 60-80 kelime).
+Format: 42-55 saniyelik yuksek tempolu, merak ve gerilim dolu sesli Instagram REELS senaryosu (toplam 115-145 kelime).
+Her sahne hizli ritimli olmali ve izleyiciyi bir sonraki saniyeye kilitlemeli.
 Istenen JSON semasi:
 {
   "topic_key": "kisa-benzersiz-slug",
-  "badge": "GIZEM VAKASI | PSIKOLOJI | KARAR TESTI",
-  "hook": "Ilk 2-3 saniyede durduracak en fazla 8 kelimelik vurucu giris cumlesi",
+  "badge": "Bu bolume en uygun TEK bir kisa etiket (yalnizca 1-2 kelime, ornek: GİZEM VAKASI veya KARAR TESTİ veya PSİKOLOJİ veya YALAN ANALİZİ — asla | isareti kullanma ve birden fazla etiket birlestirme)",
+  "hook": "Ilk 2 saniyede kaydirmayi durduracak 6-10 kelimelik sok edici kanca (*vurgu* ile)",
   "scenes": [
-    {"label": "DURUM", "text": "Kisa, gerilimli ve net ilk sahne (14-18 kelime)"},
-    {"label": "IPUCU 1", "text": "Dikkat ceken detay veya ilk psikolojik kural (14-18 kelime)"},
-    {"label": "IPUCU 2", "text": "Celistiren detay veya beklenmedik kirilma noktasi (14-18 kelime)"},
-    {"label": "HAMLE", "text": "Izleyiciyi ikileme sokan son kanca (12-16 kelime)"}
+    {"label": "SENARYO", "text": "Ortami ve riski net kuran gerilimli sahne (15-20 kelime, *vurgu* kullan)"},
+    {"label": "İPUCU 1", "text": "Dikkatli izleyicinin fark edecegi ilk somut detay (15-20 kelime, *vurgu* kullan)"},
+    {"label": "İPUCU 2", "text": "Ilk dusunceyi bozan celiskili ikinci ipucu (15-20 kelime, *vurgu* kullan)"},
+    {"label": "TUZAK", "text": "Cogu kisinin yanildigi psikolojik nokta (14-18 kelime, *vurgu* kullan)"},
+    {"label": "KIRILMA", "text": "Beklenmedik gercek veya zaman baskisi yaratan son hamle (15-20 kelime, *vurgu* kullan)"}
   ],
-  "question_cta": "Arkadasinla tartisilacak acik uclu soru (10-14 kelime)",
-  "caption": "Merak uyandiran kisa aciklama + tek soru + 4 alakali hashtag (ornek: #psikoloji #gizem #zekatesti #zihindosyasi)"
+  "decision": "Izleyicinin secim yapmasi gereken net iki yol veya kritik detay (12-16 kelime, *vurgu* kullan)",
+  "question_cta": "Arkadasina gonderip tartisacagi vurucu kapanis sorusu (10-14 kelime, *vurgu* kullan)",
+  "caption": "Merak uyandiran kisa aciklama + tek soru (hashtag ekleme)",
+  "hashtags": ["bu_vakanin_konusuna_ozel_1", "bu_vakanin_konusuna_ozel_2", "bu_vakanin_konusuna_ozel_3", "bu_vakanin_konusuna_ozel_4"]
 }
 """
     if mode == "CAROUSEL":
@@ -217,18 +701,19 @@ Format: 6 slaytlik yuksek kaydetmeli Instagram CAROUSEL gonderisi (4:5).
 Istenen JSON semasi:
 {
   "topic_key": "kisa-benzersiz-slug",
-  "cover_tag": "KISA ETIKET (ornek: DOSYA #01 / PSIKOLOJI)",
-  "cover_title": "Merak uyandiran kapak basligi (en fazla 7 kelime)",
+  "cover_tag": "TEK bir kisa etiket (en fazla 2 kelime, ornek: PSİKOLOJİ veya GİZEM VAKASI — | isareti kullanma)",
+  "cover_title": "Merak uyandiran kapak basligi (en fazla 7 kelime, *vurgu* kullan)",
   "cover_sub": "Alt satir aciklama (en fazla 12 kelime)",
   "slides": [
-    {"title": "1. Madde veya Ipucu Basligi", "body": "Net, somut, okunakli analiz (22-34 kelime)"},
-    {"title": "2. Madde veya Ipucu Basligi", "body": "Net, somut, okunakli analiz (22-34 kelime)"},
-    {"title": "3. Madde veya Ipucu Basligi", "body": "Net, somut, okunakli analiz (22-34 kelime)"},
-    {"title": "4. Madde veya Kirilma Noktasi", "body": "Net, somut, okunakli analiz (22-34 kelime)"}
+    {"title": "1. Madde veya İpucu Başlığı", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"},
+    {"title": "2. Madde veya İpucu Başlığı", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"},
+    {"title": "3. Madde veya İpucu Başlığı", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"},
+    {"title": "4. Madde veya Kırılma Noktası", "body": "Net, somut, okunakli analiz (22-34 kelime, *vurgu* kullan)"}
   ],
-  "cta_title": "Sonuc / Senin Kararin",
-  "cta_body": "Okuyucuyu dusunduren ve arkadasina sormaya iten kisa kapanis notu (18-26 kelime)",
-  "caption": "Kaydetme degeri yuksek kisa aciklama + soru + 4 alakali hashtag (ornek: #psikoloji #gizem #zekatesti #zihindosyasi)"
+  "cta_title": "Sonuç / Senin Kararın",
+  "cta_body": "Okuyucuyu dusunduren ve arkadasina sormaya iten kisa kapanis notu (18-26 kelime, *vurgu* kullan)",
+  "caption": "Kaydetme degeri yuksek kisa aciklama + tek soru (hashtag ekleme)",
+  "hashtags": ["bu_konuya_ozel_1", "bu_konuya_ozel_2", "bu_konuya_ozel_3", "bu_konuya_ozel_4"]
 }
 """
     return base_rules + """
@@ -236,10 +721,10 @@ Format: Instagram STORY (9:16) icin vurucu tek ekranlik gunluk soru/senaryo kart
 Istenen JSON semasi:
 {
   "topic_key": "kisa-benzersiz-slug",
-  "kicker": "GUNUN DOSYASI",
-  "main_text": "Dikkat cekici senaryo veya psikolojik soru (12-20 kelime)",
+  "kicker": "TEK bir kisa etiket (en fazla 2 kelime, ornek: GÜNÜN DOSYASI veya KARAR TESTİ — | isareti kullanma)",
+  "main_text": "Dikkat cekici senaryo veya psikolojik soru (12-20 kelime, *vurgu* kullan)",
   "sub_text": "A/B secenegi veya kisa dusunce notu (8-14 kelime)",
-  "tag": "Cevabini dusun — aksam devam dosyasi geliyor."
+  "tag": "Cevabını düşün — akşam devam dosyası geliyor."
 }
 """
 
@@ -266,50 +751,104 @@ def generate_content_json(mode: str, state: dict, now_trt: datetime) -> dict:
 
 def render_story_image(data: dict, episode: int, palette: dict, out_path: Path) -> None:
     w, h = 1080, 1920
-    img = draw_gradient_bg(w, h, palette["bg1"], palette["bg2"], palette["accent"])
-    draw = ImageDraw.Draw(img)
+    img = draw_cinematic_bg(w, h, palette, motif_idx=episode, intensity=1.1).convert("RGBA")
+    draw = ImageDraw.Draw(img, "RGBA")
 
-    f_kicker = load_font(34, bold=True)
-    f_ep = load_font(30, bold=False)
-    f_main = load_font(62, bold=True)
-    f_sub = load_font(40, bold=False)
-    f_tag = load_font(30, bold=False)
+    f_ep = load_font(32, "display")
+    f_main = load_font(68, "bold")
+    f_sub = load_font(42, "reg")
+    f_tag = load_font(30, "reg")
 
-    draw.rounded_rectangle([84, 150, 460, 214], radius=32, fill=palette["accent"])
-    draw.text((112, 162), data.get("kicker", "GÜNÜN DOSYASI").upper()[:20], font=f_kicker, fill=(10, 10, 14))
-    draw.text((w - 290, 166), f"DOSYA #{episode:02d}", font=f_ep, fill=palette["muted"])
+    ep_text = f"DOSYA #{episode:02d}"
+    eb = draw.textbbox((0, 0), ep_text, font=f_ep)
+    ep_w, ep_h = eb[2] - eb[0], eb[3] - eb[1]
+    ep_x = w - 76 - ep_w
+    draw.text((ep_x - eb[0], 184 - ep_h / 2 - eb[1]), ep_text, font=f_ep, fill=(*palette["muted"], 235))
 
-    card_top, card_bot = 520, 1400
-    draw.rounded_rectangle([72, card_top, w - 72, card_bot], radius=44, fill=palette["card"], outline=palette["accent"], width=3)
+    kicker_text = clean_badge_text(data.get("kicker", ""), fallback="GÜNÜN DOSYASI")
+    draw_pill_badge(
+        draw,
+        kicker_text,
+        x=76,
+        y_center=184,
+        font_size=34,
+        font_kind="display",
+        max_width=max(260, ep_x - 76 - 24),
+        bg_fill=(*palette["accent"], 255),
+        text_color=(10, 10, 14, 255),
+        with_dot=True,
+        dot_color=(12, 12, 16, 255),
+        min_height=66,
+        radius=16,
+    )
 
-    main_lines = wrap_lines(draw, data["main_text"], f_main, w - 240)
-    y = card_top + 110
-    for line in main_lines[:6]:
-        draw.text((120, y), line, font=f_main, fill=(248, 248, 252))
-        y += 82
+    card_top, card_bot = 490, 1420
+    draw.rounded_rectangle(
+        [66, card_top, w - 66, card_bot],
+        radius=36,
+        fill=(10, 10, 16, 175),
+        outline=(*palette["accent"], 220),
+        width=4,
+    )
+
+    tokens = ensure_chunk_highlight(parse_highlight_tokens(data["main_text"]))
+    lines = wrap_tokens(draw, tokens, f_main, w - 220)
+    y = draw_highlighted_lines(
+        draw,
+        lines[:6],
+        f_main,
+        card_top + 115,
+        88,
+        w,
+        palette["accent"],
+        align="center",
+        stroke_width=4,
+        shadow_offset=(4, 6),
+    )
 
     y += 30
-    draw.rectangle([120, y, 290, y + 6], fill=palette["accent"])
+    draw.rectangle([w // 2 - 90, y, w // 2 + 90, y + 7], fill=(*palette["accent"], 255))
     y += 50
 
-    sub_lines = wrap_lines(draw, data.get("sub_text", ""), f_sub, w - 240)
-    for line in sub_lines[:4]:
-        draw.text((120, y), line, font=f_sub, fill=(220, 224, 232))
-        y += 58
+    sub_clean = data.get("sub_text", "").replace("*", "")
+    sub_toks = [(sw, False) for sw in sub_clean.split()]
+    sub_lines = wrap_tokens(draw, sub_toks, f_sub, w - 230)
+    draw_highlighted_lines(
+        draw,
+        sub_lines[:4],
+        f_sub,
+        y,
+        58,
+        w,
+        palette["accent"],
+        base_color=(226, 230, 238),
+        align="center",
+        stroke_width=3,
+        shadow_offset=(3, 4),
+    )
 
-    tag_lines = wrap_lines(draw, data.get("tag", ""), f_tag, w - 180)
-    ty = 1560
-    for line in tag_lines[:2]:
-        bbox = draw.textbbox((0, 0), line, font=f_tag)
-        tx = (w - (bbox[2] - bbox[0])) // 2
-        draw.text((tx, ty), line, font=f_tag, fill=palette["muted"])
-        ty += 44
+    tag_text = data.get("tag", "").replace("*", "")
+    tag_lines = wrap_tokens(draw, [(tw, False) for tw in tag_text.split()], f_tag, w - 180)
+    draw_highlighted_lines(
+        draw,
+        tag_lines[:2],
+        f_tag,
+        1560,
+        46,
+        w,
+        palette["accent"],
+        base_color=palette["muted"],
+        align="center",
+        stroke_width=2,
+        shadow_offset=(2, 3),
+    )
 
     handle_text = f"@{IG_HANDLE}"
-    f_handle = load_font(28, bold=True)
-    h_bbox = draw.textbbox((0, 0), handle_text, font=f_handle)
-    draw.text(((w - (h_bbox[2] - h_bbox[0])) // 2, 1775), handle_text, font=f_handle, fill=palette["accent"])
-    img.save(out_path, "JPEG", quality=92)
+    f_handle = load_font(32, "bold")
+    hb = draw.textbbox((0, 0), handle_text, font=f_handle)
+    hx = (w - (hb[2] - hb[0])) // 2 - hb[0]
+    draw.text((hx, 1765), handle_text, font=f_handle, fill=(*palette["accent"], 255))
+    img.convert("RGB").save(out_path, "JPEG", quality=92)
 
 
 def render_carousel_slides(data: dict, episode: int, palette: dict) -> list[str]:
@@ -323,122 +862,264 @@ def render_carousel_slides(data: dict, episode: int, palette: dict) -> list[str]
 
     total = len(slides_to_render)
     for n, item in enumerate(slides_to_render, start=1):
-        img = draw_gradient_bg(w, h, palette["bg1"], palette["bg2"], palette["accent"])
-        draw = ImageDraw.Draw(img)
+        img = draw_cinematic_bg(w, h, palette, motif_idx=episode + n, intensity=1.05).convert("RGBA")
+        draw = ImageDraw.Draw(img, "RGBA")
 
-        f_tag = load_font(30, bold=True)
-        f_title = load_font(62 if item["kind"] == "cover" else 52, bold=True)
-        f_body = load_font(40, bold=False)
-        f_foot = load_font(26, bold=False)
+        f_tag = load_font(32, "display")
+        f_title = load_font(74 if item["kind"] == "cover" else 58, "display")
+        f_body = load_font(40, "bold" if item["kind"] == "cover" else "reg")
+        f_foot = load_font(26, "reg")
 
-        draw.text((84, 86), f"DOSYA #{episode:02d}", font=f_tag, fill=palette["accent"])
-        draw.text((w - 190, 86), f"{n} / {total}", font=f_tag, fill=palette["muted"])
-        draw.rectangle([84, 146, w - 84, 149], fill=(55, 58, 72))
+        pg_text = f"{n} / {total}"
+        pb = draw.textbbox((0, 0), pg_text, font=f_tag)
+        draw.text((84, 82), f"DOSYA #{episode:02d}", font=f_tag, fill=(*palette["accent"], 255))
+        draw.text((w - 84 - (pb[2] - pb[0]) - pb[0], 82), pg_text, font=f_tag, fill=(*palette["muted"], 235))
+        draw.rectangle([84, 142, w - 84, 149], fill=(255, 255, 255, 50))
         prog_w = int((w - 168) * (n / total))
-        draw.rectangle([84, 146, 84 + prog_w, 151], fill=palette["accent"])
+        draw.rectangle([84, 142, 84 + prog_w, 149], fill=(*palette["accent"], 255))
 
         if item["kind"] == "cover":
-            draw.rounded_rectangle([84, 300, 470, 360], radius=30, fill=palette["accent"])
-            draw.text((112, 312), item.get("cover_tag", "ANALİZ").upper()[:18], font=load_font(28, bold=True), fill=(10, 10, 14))
-            y = 430
-            for line in wrap_lines(draw, item["cover_title"], f_title, w - 168)[:4]:
-                draw.text((84, y), line, font=f_title, fill=(250, 250, 252))
-                y += 82
-            y += 30
-            draw.rectangle([84, y, 250, y + 6], fill=palette["accent"])
-            y += 46
-            for line in wrap_lines(draw, item.get("cover_sub", ""), f_body, w - 168)[:3]:
-                draw.text((84, y), line, font=f_body, fill=palette["muted"])
-                y += 56
-            draw.text((84, 1170), "KAYDIR VE İNCELE ->", font=load_font(30, bold=True), fill=palette["accent"])
-        elif item["kind"] == "body":
-            draw.rounded_rectangle([72, 230, w - 72, 1110], radius=40, fill=palette["card"], outline=(60, 62, 76), width=2)
-            draw.text((120, 286), f"ADIM 0{item['idx']}", font=load_font(32, bold=True), fill=palette["accent"])
-            y = 360
-            for line in wrap_lines(draw, item["title"], f_title, w - 240)[:3]:
-                draw.text((120, y), line, font=f_title, fill=(250, 250, 252))
-                y += 70
+            cover_tag = clean_badge_text(item.get("cover_tag", ""), fallback="PSİKOLOJİ")
+            draw_pill_badge(
+                draw,
+                cover_tag,
+                x=84,
+                y_center=322,
+                font_size=30,
+                font_kind="display",
+                max_width=w - 168,
+                bg_fill=(*palette["accent"], 255),
+                text_color=(10, 10, 14, 255),
+                with_dot=True,
+                dot_color=(12, 12, 16, 255),
+                min_height=64,
+                radius=14,
+            )
+            title_toks = ensure_chunk_highlight(parse_highlight_tokens(item["cover_title"]))
+            t_lines = wrap_tokens(draw, title_toks, f_title, w - 168)
+            y = draw_highlighted_lines(
+                draw, t_lines[:4], f_title, 420, 92, w, palette["accent"], align="left", x_left=84, stroke_width=4, shadow_offset=(4, 6)
+            )
             y += 28
-            draw.rectangle([120, y, 260, y + 5], fill=palette["accent"])
-            y += 48
-            for line in wrap_lines(draw, item["body"], f_body, w - 240)[:8]:
-                draw.text((120, y), line, font=f_body, fill=(224, 226, 234))
-                y += 58
+            draw.rectangle([84, y, 270, y + 7], fill=(*palette["accent"], 255))
+            y += 46
+            sub_toks = [(sw, False) for sw in item.get("cover_sub", "").replace("*", "").split()]
+            s_lines = wrap_tokens(draw, sub_toks, f_body, w - 168)
+            draw_highlighted_lines(
+                draw, s_lines[:3], f_body, y, 56, w, palette["accent"], base_color=palette["muted"], align="left", x_left=84, stroke_width=2, shadow_offset=(2, 3)
+            )
+            draw.text((84, 1155), "KAYDIR VE İNCELE  >>>", font=load_font(34, "display"), fill=(*palette["accent"], 255))
+        elif item["kind"] == "body":
+            draw.rounded_rectangle(
+                [66, 224, w - 66, 1120],
+                radius=34,
+                fill=(10, 10, 16, 178),
+                outline=(*palette["accent"], 170),
+                width=3,
+            )
+            draw.text((118, 276), f"ADIM 0{item['idx']}", font=load_font(36, "display"), fill=(*palette["accent"], 255))
+            t_lines = wrap_tokens(draw, parse_highlight_tokens(item["title"]), f_title, w - 236)
+            y = draw_highlighted_lines(
+                draw, t_lines[:3], f_title, 344, 74, w, palette["accent"], align="left", x_left=118, stroke_width=3, shadow_offset=(3, 5)
+            )
+            y += 24
+            draw.rectangle([118, y, 280, y + 6], fill=(*palette["accent"], 255))
+            y += 44
+            b_toks = ensure_chunk_highlight(parse_highlight_tokens(item["body"]))
+            b_lines = wrap_tokens(draw, b_toks, f_body, w - 236)
+            draw_highlighted_lines(
+                draw, b_lines[:8], f_body, y, 58, w, palette["accent"], base_color=(232, 234, 242), align="left", x_left=118, stroke_width=2, shadow_offset=(2, 3)
+            )
         else:
-            draw.rounded_rectangle([72, 290, w - 72, 1020], radius=40, fill=palette["card"], outline=palette["accent"], width=3)
-            y = 380
-            for line in wrap_lines(draw, item["title"], f_title, w - 240)[:3]:
-                draw.text((120, y), line, font=f_title, fill=palette["accent"])
-                y += 72
-            y += 30
-            for line in wrap_lines(draw, item["body"], f_body, w - 240)[:6]:
-                draw.text((120, y), line, font=f_body, fill=(242, 244, 248))
-                y += 60
-            draw.text((120, 880), "Bunu bir arkadaşına gönder ve sor.", font=load_font(32, bold=True), fill=palette["muted"])
+            draw.rounded_rectangle(
+                [66, 280, w - 66, 1030],
+                radius=34,
+                fill=(10, 10, 16, 185),
+                outline=(*palette["accent"], 230),
+                width=4,
+            )
+            t_lines = wrap_tokens(draw, parse_highlight_tokens(item["title"]), f_title, w - 236)
+            y = draw_highlighted_lines(
+                draw, t_lines[:3], f_title, 370, 76, w, palette["accent"], base_color=palette["accent"], align="left", x_left=118, stroke_width=3, shadow_offset=(3, 5)
+            )
+            y += 28
+            b_toks = ensure_chunk_highlight(parse_highlight_tokens(item["body"]))
+            b_lines = wrap_tokens(draw, b_toks, f_body, w - 236)
+            draw_highlighted_lines(
+                draw, b_lines[:6], f_body, y, 58, w, palette["accent"], base_color=(244, 246, 250), align="left", x_left=118, stroke_width=2, shadow_offset=(2, 3)
+            )
+            draw.text((118, 890), "Bunu bir arkadaşına gönder ve sor.", font=load_font(34, "display"), fill=(*palette["muted"], 255))
 
-        draw.text((84, 1245), f"@{IG_HANDLE}", font=load_font(26, bold=True), fill=palette["muted"])
+        draw.text((84, 1242), f"@{IG_HANDLE}", font=load_font(28, "bold"), fill=(*palette["muted"], 235))
         foot_text = "Sonraki analiz için kaydet"
         foot_bbox = draw.textbbox((0, 0), foot_text, font=f_foot)
-        draw.text((w - 84 - (foot_bbox[2] - foot_bbox[0]), 1245), foot_text, font=f_foot, fill=(130, 134, 148))
+        draw.text((w - 84 - (foot_bbox[2] - foot_bbox[0]), 1246), foot_text, font=f_foot, fill=(170, 174, 188, 220))
 
         fname = f"slide_{n:02d}.jpg"
-        img.save(OUTPUT_DIR / fname, "JPEG", quality=92)
+        img.convert("RGB").save(OUTPUT_DIR / fname, "JPEG", quality=92)
         files.append(fname)
     return files
 
 
-def render_reel_frame(
+def draw_hud_brackets(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[int, int, int, int],
+    length: int,
+    color: tuple[int, int, int, int],
+    width: int = 5,
+) -> None:
+    x1, y1, x2, y2 = box
+    draw.line([(x1, y1), (x1 + length, y1)], fill=color, width=width)
+    draw.line([(x1, y1), (x1, y1 + length)], fill=color, width=width)
+    draw.line([(x2 - length, y1), (x2, y1)], fill=color, width=width)
+    draw.line([(x2, y1), (x2, y1 + length)], fill=color, width=width)
+    draw.line([(x1, y2), (x1 + length, y2)], fill=color, width=width)
+    draw.line([(x1, y2 - length), (x1, y2)], fill=color, width=width)
+    draw.line([(x2 - length, y2), (x2, y2)], fill=color, width=width)
+    draw.line([(x2, y2 - length), (x2, y2)], fill=color, width=width)
+
+
+def render_reel_chunk_overlay(
     badge: str,
     episode: int,
     label: str,
-    text: str,
-    step_idx: int,
-    total_steps: int,
+    chunk_tokens: list[tuple[str, bool]],
+    beat_idx: int,
+    total_beats: int,
+    remaining_s: int,
     palette: dict,
-    out_path: Path,
+    out_png: Path,
+    is_hero: bool = False,
 ) -> None:
     w, h = 1080, 1920
-    img = draw_gradient_bg(w, h, palette["bg1"], palette["bg2"], palette["accent"])
-    draw = ImageDraw.Draw(img)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
 
-    bar_w = w - 144
-    draw.rounded_rectangle([72, 130, 72 + bar_w, 144], radius=7, fill=(52, 54, 68))
-    fill_w = max(24, int(bar_w * (step_idx / total_steps)))
-    draw.rounded_rectangle([72, 130, 72 + fill_w, 144], radius=7, fill=palette["accent"])
+    band = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    bdraw = ImageDraw.Draw(band, "RGBA")
+    bdraw.rectangle([0, 480, w, 1340], fill=(4, 4, 8, 92))
+    band = band.filter(ImageFilter.GaussianBlur(radius=75))
+    img = Image.alpha_composite(img, band)
+    draw = ImageDraw.Draw(img, "RGBA")
 
-    draw.rounded_rectangle([72, 196, 480, 256], radius=30, fill=palette["accent"])
-    draw.text((104, 208), badge.upper()[:22], font=load_font(30, bold=True), fill=(10, 10, 14))
-    draw.text((w - 280, 210), f"DOSYA #{episode:02d}", font=load_font(30, bold=True), fill=palette["muted"])
+    # Ust ilerleme cubugu rayi
+    draw.rounded_rectangle([0, 124, w, 134], radius=0, fill=(255, 255, 255, 58))
 
-    card_top, card_bot = 520, 1360
-    draw.rounded_rectangle([68, card_top, w - 68, card_bot], radius=44, fill=palette["card"], outline=palette["accent"], width=3)
+    # Sag ust: Dosya no + kalan saniye sayaci (once genisligi hesapla ki rozet asla cakismasin)
+    ep_text = f"DOSYA #{episode:02d}"
+    f_ep = load_font(32, "display")
+    eb = draw.textbbox((0, 0), ep_text, font=f_ep)
+    ep_w, ep_h = eb[2] - eb[0], eb[3] - eb[1]
+    ep_x = w - 68 - ep_w
+    draw.text((ep_x - eb[0], 190 - ep_h / 2 - eb[1]), ep_text, font=f_ep, fill=(235, 238, 245, 240))
 
-    draw.text((118, card_top + 74), label.upper(), font=load_font(34, bold=True), fill=palette["accent"])
-    draw.rectangle([118, card_top + 128, 280, card_top + 134], fill=palette["accent"])
+    timer_text = f"00:{max(0, remaining_s):02d}"
+    f_timer = load_font(30, "display")
+    tb = draw.textbbox((0, 0), timer_text, font=f_timer)
+    tw, th = tb[2] - tb[0], tb[3] - tb[1]
+    t_pad_x, t_pad_y = 18, 9
+    bx2 = w - 68
+    bx1 = bx2 - (tw + t_pad_x * 2)
+    by1 = 226
+    by2 = by1 + max(46, th + t_pad_y * 2)
+    draw.rounded_rectangle([bx1, by1, bx2, by2], radius=10, fill=(0, 0, 0, 175), outline=(*palette["accent"], 215), width=2)
+    draw.text((bx1 + t_pad_x - tb[0], by1 + (by2 - by1 - th) / 2 - tb[1]), timer_text, font=f_timer, fill=(*palette["accent"], 255))
 
-    f_main = load_font(58 if len(text) < 75 else 50, bold=True)
-    lines = wrap_lines(draw, text, f_main, w - 236)
-    line_step = 78 if len(text) < 75 else 68
-    total_h = len(lines[:7]) * line_step
-    y = card_top + 170 + max(0, (card_bot - (card_top + 220) - total_h) // 2)
-    for line in lines[:7]:
-        draw.text((118, y), line, font=f_main, fill=(248, 249, 252))
-        y += line_step
+    # Sol ust rozet — metnin gercek genisligine gore tam saran dinamik kutu
+    clean_badge = clean_badge_text(badge, fallback="GİZEM VAKASI")
+    draw_pill_badge(
+        draw,
+        clean_badge,
+        x=68,
+        y_center=202,
+        font_size=34,
+        font_kind="display",
+        max_width=max(260, ep_x - 68 - 28),
+        bg_fill=(*palette["accent"], 248),
+        text_color=(10, 10, 14, 255),
+        with_dot=True,
+        dot_color=(12, 12, 16, 255),
+        pad_x=26,
+        pad_y=14,
+        min_height=64,
+        radius=14,
+    )
 
-    dot_y = 1490
-    gap = 40
-    start_x = w // 2 - ((total_steps - 1) * gap) // 2
-    for i in range(1, total_steps + 1):
+    # Merkez vizor kose cizgileri
+    draw_hud_brackets(draw, (64, 540, w - 64, 1290), 46, (*palette["accent"], 195), width=5)
+
+    # Bolum etiketi — ortalanmis ve metni tam saran kutu
+    draw_pill_badge(
+        draw,
+        tr_upper(label),
+        x=None,
+        y_center=646,
+        font_size=38,
+        font_kind="display",
+        max_width=w - 180,
+        bg_fill=(0, 0, 0, 185),
+        text_color=(*palette["accent"], 255),
+        outline=(*palette["accent"], 215),
+        outline_w=2,
+        with_dot=False,
+        pad_x=28,
+        pad_y=13,
+        min_height=62,
+        radius=12,
+        canvas_w=w,
+        align="center",
+    )
+
+    # Buyuk kinetik altyazi
+    chunk_text_len = sum(len(cw) for cw, _ in chunk_tokens)
+    if is_hero:
+        display_tokens = [(tr_upper(cw), hl) for cw, hl in chunk_tokens]
+        font_size = 94 if chunk_text_len <= 24 else 82
+        f_main = load_font(font_size, "display")
+        line_step = int(font_size * 1.18)
+    else:
+        display_tokens = chunk_tokens
+        font_size = 76 if chunk_text_len <= 26 else (66 if chunk_text_len <= 40 else 58)
+        f_main = load_font(font_size, "bold")
+        line_step = int(font_size * 1.24)
+
+    lines = wrap_tokens(draw, display_tokens, f_main, w - 190)
+    total_h = len(lines[:4]) * line_step
+    y_start = 710 + max(0, (510 - total_h) // 2)
+    y_end = draw_highlighted_lines(
+        draw,
+        lines[:4],
+        f_main,
+        y_start,
+        line_step,
+        w,
+        palette["accent"],
+        base_color=(252, 252, 255),
+        align="center",
+        stroke_width=6 if is_hero else 5,
+        shadow_offset=(6, 8),
+    )
+
+    line_y = min(1245, y_end + 20)
+    draw.rounded_rectangle([w // 2 - 70, line_y, w // 2 + 70, line_y + 7], radius=4, fill=(*palette["accent"], 235))
+
+    dot_y = 1380
+    gap = 36
+    start_x = w // 2 - ((total_beats - 1) * gap) // 2
+    for i in range(1, total_beats + 1):
         cx = start_x + (i - 1) * gap
-        rad = 10 if i == step_idx else 6
-        color = palette["accent"] if i <= step_idx else (82, 86, 102)
-        draw.ellipse([cx - rad, dot_y - rad, cx + rad, dot_y + rad], fill=color)
+        rad = 10 if i == beat_idx else 6
+        col = (*palette["accent"], 255) if i <= beat_idx else (255, 255, 255, 90)
+        draw.ellipse([cx - rad, dot_y - rad, cx + rad, dot_y + rad], fill=col)
 
+    # Alt kullanici adi — kucuk harfle @zihindosyasi.ai
     handle_text = f"@{IG_HANDLE}"
-    f_handle = load_font(28, bold=True)
-    h_bbox = draw.textbbox((0, 0), handle_text, font=f_handle)
-    draw.text(((w - (h_bbox[2] - h_bbox[0])) // 2, 1650), handle_text, font=f_handle, fill=palette["muted"])
-    img.save(out_path, "JPEG", quality=92)
+    f_handle = load_font(32, "bold")
+    hb = draw.textbbox((0, 0), handle_text, font=f_handle)
+    hx = (w - (hb[2] - hb[0])) // 2 - hb[0]
+    draw.text((hx + 3, 1443), handle_text, font=f_handle, fill=(0, 0, 0, 180))
+    draw.text((hx, 1440), handle_text, font=f_handle, fill=(238, 240, 246, 240))
+
+    img.save(out_png, "PNG")
 
 
 def get_audio_duration(path: Path) -> float:
@@ -453,99 +1134,318 @@ def get_audio_duration(path: Path) -> float:
     return float(out)
 
 
-async def synth_tts(text: str, out_path: Path) -> None:
-    comm = edge_tts.Communicate(text=text, voice=TTS_VOICE, rate="+6%")
-    await comm.save(str(out_path))
+async def _synth_beat_tts(text: str, out_path: Path) -> None:
+    last_err = None
+    for _ in range(2):
+        try:
+            try:
+                comm = edge_tts.Communicate(text=text, voice=TTS_VOICE, rate=TTS_RATE, pitch=TTS_PITCH)
+                await comm.save(str(out_path))
+            except Exception:
+                comm = edge_tts.Communicate(text=text, voice=TTS_VOICE, rate=TTS_RATE)
+                await comm.save(str(out_path))
+            if out_path.exists() and out_path.stat().st_size > 200:
+                return
+        except Exception as exc:
+            last_err = exc
+            await asyncio.sleep(1.5)
+    raise RuntimeError(f"TTS uretilemedi: {last_err}")
+
+
+async def synth_all_beats(texts: list[str], tmp_dir: Path) -> list[Path]:
+    paths: list[Path] = []
+    for i, text in enumerate(texts, start=1):
+        mp3_path = tmp_dir / f"beat_{i:02d}.mp3"
+        await _synth_beat_tts(clean_for_tts(text), mp3_path)
+        paths.append(mp3_path)
+    return paths
+
+
+def trim_to_wav(mp3_path: Path, wav_path: Path) -> float:
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(mp3_path),
+                "-af",
+                "silenceremove=start_periods=1:start_silence=0.03:start_threshold=-42dB,"
+                "areverse,"
+                "silenceremove=start_periods=1:start_silence=0.06:start_threshold=-42dB,"
+                "areverse,"
+                "aresample=44100",
+                "-ac", "2", "-c:a", "pcm_s16le",
+                str(wav_path),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        dur = get_audio_duration(wav_path)
+        if dur >= 0.35:
+            return dur
+    except Exception:
+        pass
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", str(mp3_path),
+            "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le",
+            str(wav_path),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return max(0.4, get_audio_duration(wav_path))
+
+
+def concat_beat_wavs(wav_paths: list[Path], gaps_s: list[float], out_wav: Path) -> tuple[list[float], list[float], float]:
+    sr = 44100
+    n_channels = 2
+    sampwidth = 2
+    beat_starts: list[float] = []
+    beat_durs: list[float] = []
+    cur_frames = 0
+
+    with wave.open(str(out_wav), "wb") as out_f:
+        out_f.setnchannels(n_channels)
+        out_f.setsampwidth(sampwidth)
+        out_f.setframerate(sr)
+
+        for wp, gap_s in zip(wav_paths, gaps_s):
+            beat_starts.append(cur_frames / sr)
+            with wave.open(str(wp), "rb") as in_f:
+                raw = in_f.readframes(in_f.getnframes())
+                frames_read = in_f.getnframes()
+            out_f.writeframes(raw)
+            cur_frames += frames_read
+
+            gap_frames = int(round(gap_s * sr))
+            if gap_frames > 0:
+                out_f.writeframes(b"\x00" * (gap_frames * n_channels * sampwidth))
+                cur_frames += gap_frames
+
+            beat_durs.append((frames_read + gap_frames) / sr)
+
+    return beat_starts, beat_durs, cur_frames / sr
+
+
+def build_sfx_bed_wav(total_dur: float, beat_starts: list[float], out_wav: Path) -> None:
+    sr = 22050
+    n_samples = int(round(total_dur * sr))
+    buf = array.array("h", [0]) * n_samples
+    hit_set = [int(round(t * sr)) for t in beat_starts]
+
+    tick_positions: set[int] = set()
+    t_cursor = 0.0
+    while t_cursor < total_dur:
+        tick_positions.add(int(round(t_cursor * sr)))
+        remaining = total_dur - t_cursor
+        t_cursor += 0.33 if remaining < 9.0 else 0.50
+
+    two_pi = 2.0 * math.pi
+    for i in range(n_samples):
+        t = i / sr
+        lfo = 0.65 + 0.35 * math.sin(two_pi * 0.38 * t)
+        drone = (
+            0.052 * math.sin(two_pi * 55.0 * t)
+            + 0.028 * math.sin(two_pi * 82.41 * t)
+            + 0.015 * math.sin(two_pi * 110.0 * t)
+        ) * lfo
+        val = int(drone * 32767)
+        buf[i] = 32767 if val > 32767 else (-32767 if val < -32767 else val)
+
+    tick_len = int(0.024 * sr)
+    for pos in tick_positions:
+        end = min(n_samples, pos + tick_len)
+        for j in range(pos, end):
+            dt = (j - pos) / sr
+            env = math.exp(-dt * 190.0)
+            sig = env * (0.085 * math.sin(two_pi * 1420.0 * dt) + 0.04 * math.sin(two_pi * 2840.0 * dt))
+            v = buf[j] + int(sig * 32767)
+            buf[j] = 32767 if v > 32767 else (-32767 if v < -32767 else v)
+
+    hit_len = int(0.42 * sr)
+    for pos in hit_set:
+        end = min(n_samples, pos + hit_len)
+        phase = 0.0
+        for j in range(pos, end):
+            dt = (j - pos) / sr
+            freq = 115.0 * math.exp(-dt * 4.2) + 34.0
+            phase += two_pi * freq / sr
+            env = math.exp(-dt * 7.5)
+            v = buf[j] + int(0.24 * env * math.sin(phase) * 32767)
+            buf[j] = 32767 if v > 32767 else (-32767 if v < -32767 else v)
+
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(buf.tobytes())
 
 
 def render_reels_video(data: dict, episode: int, palette: dict, out_mp4: Path) -> str:
-    segments = [{"label": "DİKKAT", "text": data["hook"]}]
-    for sc in data.get("scenes", [])[:4]:
-        segments.append({"label": sc["label"], "text": sc["text"]})
-    segments.append({"label": "SENİN KARARIN", "text": data["question_cta"]})
+    tmp_dir = OUTPUT_DIR / "tmp_reels"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
 
-    full_script = " ... ".join(seg["text"] for seg in segments)
-    voice_path = OUTPUT_DIR / "voice.mp3"
-    asyncio.run(synth_tts(full_script, voice_path))
+    segments: list[dict] = [{"label": "DİKKAT", "text": data["hook"], "hero": True}]
+    for sc in data.get("scenes", [])[:5]:
+        segments.append({"label": sc["label"], "text": sc["text"], "hero": False})
+    if data.get("decision"):
+        segments.append({"label": "KARAR ANI", "text": data["decision"], "hero": True})
+    segments.append({"label": "SENİN HAMLEN", "text": data["question_cta"], "hero": True})
 
-    total_dur = max(6.0, get_audio_duration(voice_path) + 0.4)
-    weights = [max(10, len(seg["text"])) for seg in segments]
-    w_sum = sum(weights)
-    durs = [total_dur * (w_val / w_sum) for w_val in weights]
+    raw_mp3s = asyncio.run(synth_all_beats([s["text"] for s in segments], tmp_dir))
+    trimmed_wavs: list[Path] = []
+    gaps_s: list[float] = []
+    for i, mp3 in enumerate(raw_mp3s, start=1):
+        wav = tmp_dir / f"beat_{i:02d}.wav"
+        trim_to_wav(mp3, wav)
+        trimmed_wavs.append(wav)
+        if i == 1:
+            gaps_s.append(0.18)
+        elif i == len(raw_mp3s):
+            gaps_s.append(0.32)
+        elif i == len(raw_mp3s) - 1:
+            gaps_s.append(0.24)
+        else:
+            gaps_s.append(0.14)
 
+    voice_wav = tmp_dir / "voice_full.wav"
+    beat_starts, beat_durs, total_dur = concat_beat_wavs(trimmed_wavs, gaps_s, voice_wav)
+    sfx_wav = tmp_dir / "sfx_bed.wav"
+    build_sfx_bed_wav(total_dur, beat_starts, sfx_wav)
+
+    print(f"[REELS] toplam sure={total_dur:.2f}s | sahne={len(segments)} | handle=@{IG_HANDLE}")
+
+    badge = clean_badge_text(data.get("badge", ""), fallback="GİZEM VAKASI")
+    total_beats = len(segments)
     seg_videos: list[Path] = []
-    badge = data.get("badge", "ZİHİN DOSYASI")
-    total_steps = len(segments)
-    for idx, (seg, dur) in enumerate(zip(segments, durs), start=1):
-        frame_path = OUTPUT_DIR / f"frame_{idx:02d}.jpg"
-        render_reel_frame(badge, episode, seg["label"], seg["text"], idx, total_steps, palette, frame_path)
-        seg_mp4 = OUTPUT_DIR / f"seg_{idx:02d}.mp4"
-        frames = max(30, int(round(dur * 30)))
-        vf = (
-            "scale=1200:2133,"
-            f"zoompan=z='min(zoom+0.0005,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"d={frames}:s=1080x1920:fps=30,format=yuv420p"
-        )
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-i", str(frame_path),
-                "-vf", vf,
-                "-frames:v", str(frames),
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-an",
-                str(seg_mp4),
-            ],
-            check=True,
-        )
-        seg_videos.append(seg_mp4)
+    chunk_global_idx = 0
+    frame_cursor = 0
 
-    concat_txt = OUTPUT_DIR / "concat.txt"
+    for b_idx, (seg, b_start, b_dur) in enumerate(zip(segments, beat_starts, beat_durs), start=1):
+        is_twist = b_idx in (1, total_beats - 1, total_beats)
+        bg_img = draw_cinematic_bg(1200, 2133, palette, motif_idx=episode + b_idx, intensity=1.22 if is_twist else 1.0)
+        bg_path = tmp_dir / f"bg_{b_idx:02d}.jpg"
+        bg_img.save(bg_path, "JPEG", quality=92)
+
+        tokens = parse_highlight_tokens(seg["text"])
+        if not tokens:
+            tokens = [("...", False)]
+        max_w = 4 if seg["hero"] else 5
+        chunks = split_tokens_into_chunks(tokens, max_words=max_w)
+        weights = [max(4, sum(len(w) for w, _ in ch)) for ch in chunks]
+        w_sum = sum(weights)
+
+        sub_cursor = b_start
+        for c_idx, (ch_tokens, wt) in enumerate(zip(chunks, weights)):
+            chunk_global_idx += 1
+            is_last_of_all = b_idx == total_beats and c_idx == len(chunks) - 1
+            ch_dur = b_dur * (wt / w_sum)
+            target_end_t = total_dur if is_last_of_all else (sub_cursor + ch_dur)
+            target_end_frame = int(round(target_end_t * FPS))
+            frames = max(18, target_end_frame - frame_cursor)
+            actual_start_t = frame_cursor / FPS
+            actual_dur = frames / FPS
+            frame_cursor += frames
+            sub_cursor = target_end_t
+
+            remaining_s = max(0, int(math.ceil(total_dur - actual_start_t)))
+            overlay_path = tmp_dir / f"ov_{chunk_global_idx:02d}.png"
+            render_reel_chunk_overlay(
+                badge=badge,
+                episode=episode,
+                label=seg["label"],
+                chunk_tokens=ch_tokens,
+                beat_idx=b_idx,
+                total_beats=total_beats,
+                remaining_s=remaining_s,
+                palette=palette,
+                out_png=overlay_path,
+                is_hero=seg["hero"],
+            )
+
+            cam = (chunk_global_idx - 1) % 4
+            if cam == 0:
+                z_expr, x_expr, y_expr = "min(1.0+0.0020*on,1.16)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+            elif cam == 1:
+                z_expr, x_expr, y_expr = "max(1.14-0.0018*on,1.0)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+            elif cam == 2:
+                z_expr, x_expr, y_expr = "1.10", f"(iw-iw/zoom)*on/max(1,{frames})", "ih/2-(ih/zoom/2)"
+            else:
+                z_expr, x_expr, y_expr = "1.10", f"(iw-iw/zoom)*(1-on/max(1,{frames}))", "ih/2-(ih/zoom/2)"
+
+            flash_filter = (
+                ",eq=brightness='0.18*max(0,1-t/0.12)':eval=frame"
+                if c_idx == 0
+                else ""
+            )
+            filter_complex = (
+                f"[0:v]scale=1200:2133,"
+                f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s=1080x1920:fps={FPS}"
+                f"{flash_filter}[bg];"
+                f"[1:v]format=rgba,fade=t=in:st=0:d=0.09:alpha=1[fg];"
+                f"[bg][fg]overlay=0:0:eof_action=repeat[comp];"
+                f"[2:v]format=rgba[bar];"
+                f"[comp][bar]overlay=x='-1080+1080*(t+{actual_start_t:.3f})/{total_dur:.3f}':y=124:eof_action=repeat,"
+                f"format=yuv420p[vout]"
+            )
+
+            seg_mp4 = tmp_dir / f"seg_{chunk_global_idx:03d}.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", str(bg_path),
+                    "-loop", "1", "-framerate", str(FPS), "-i", str(overlay_path),
+                    "-f", "lavfi", "-i", f"color=c=0x{palette['hex']}:s=1080x10:d={actual_dur + 0.5:.2f}:r={FPS}",
+                    "-filter_complex", filter_complex,
+                    "-map", "[vout]",
+                    "-frames:v", str(frames),
+                    "-r", str(FPS),
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+                    "-video_track_timescale", "15360",
+                    "-an",
+                    str(seg_mp4),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            seg_videos.append(seg_mp4)
+
+    concat_txt = tmp_dir / "concat.txt"
     with concat_txt.open("w", encoding="utf-8") as f:
         for vp in seg_videos:
             f.write(f"file '{vp.name}'\n")
 
-    silent_mp4 = OUTPUT_DIR / "silent.mp4"
+    silent_mp4 = tmp_dir / "silent.mp4"
     subprocess.run(
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c", "copy", str(silent_mp4)],
         check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
 
-    try:
-        subprocess.run(
-            [
-                "ffmpeg", "-y",
-                "-i", str(silent_mp4),
-                "-i", str(voice_path),
-                "-f", "lavfi",
-                "-i", f"aevalsrc='0.025*sin(2*PI*55*t)+0.015*sin(2*PI*82.41*t)':s=44100:d={total_dur:.2f}",
-                "-filter_complex",
-                "[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.3[v];"
-                "[2:a]aformat=channel_layouts=stereo,lowpass=f=220,volume=0.8[bg];"
-                "[v][bg]amix=inputs=2:duration=first:dropout_transition=2[aout]",
-                "-map", "0:v", "-map", "[aout]",
-                "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
-                "-movflags", "+faststart", "-shortest",
-                str(out_mp4),
-            ],
-            check=True,
-        )
-    except Exception as exc:
-        print(f"[WARN] Ortam sesi miksi atlandi, yalnizca seslendirme kullaniliyor: {exc}")
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(voice_path),
-                "-map", "0:v", "-map", "1:a",
-                "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "128k",
-                "-movflags", "+faststart", "-shortest",
-                str(out_mp4),
-            ],
-            check=True,
-        )
+    subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-i", str(silent_mp4),
+            "-i", str(voice_wav),
+            "-i", str(sfx_wav),
+            "-filter_complex",
+            "[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.45,alimiter=limit=0.95[v];"
+            "[2:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.85[s];"
+            "[v][s]amix=inputs=2:duration=first:normalize=0[aout]",
+            "-map", "0:v", "-map", "[aout]",
+            "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "160k",
+            "-movflags", "+faststart", "-shortest",
+            str(out_mp4),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
-    for tmp in [voice_path, concat_txt, silent_mp4, *seg_videos]:
-        tmp.unlink(missing_ok=True)
-    for idx in range(1, total_steps + 1):
-        (OUTPUT_DIR / f"frame_{idx:02d}.jpg").unlink(missing_ok=True)
-
+    shutil.rmtree(tmp_dir, ignore_errors=True)
     return out_mp4.name
 
 
@@ -560,7 +1460,7 @@ def stage_generate(mode_arg: str) -> None:
     episode = state.get("episode", 0) + 1
     palette = PALETTES[episode % len(PALETTES)]
 
-    print(f"[GEN] {now_trt.isoformat()} | mode={mode} | episode=#{episode:02d} | model={GEMINI_MODEL}")
+    print(f"[GEN] {now_trt.isoformat()} | mode={mode} | episode=#{episode:02d} | model={GEMINI_MODEL} | handle=@{IG_HANDLE}")
     data = generate_content_json(mode, state, now_trt)
 
     files: list[str] = []
@@ -570,11 +1470,11 @@ def stage_generate(mode_arg: str) -> None:
         files = ["story.jpg"]
     elif mode == "CAROUSEL":
         files = render_carousel_slides(data, episode, palette)
-        caption = data.get("caption", "")
+        caption = build_clean_caption(data)
     else:
         fname = render_reels_video(data, episode, palette, OUTPUT_DIR / "latest.mp4")
         files = [fname]
-        caption = data.get("caption", "")
+        caption = build_clean_caption(data)
 
     manifest = {
         "mode": mode,
@@ -586,7 +1486,9 @@ def stage_generate(mode_arg: str) -> None:
     }
     with MANIFEST_PATH.open("w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
-    print(f"[GEN OK] files={files} | topic={manifest['topic_key']}")
+
+    tags_preview = " ".join(re.findall(r"#\S+", caption))
+    print(f"[GEN OK] files={files} | topic={manifest['topic_key']} | tags={tags_preview}")
 
 
 def wait_for_url(url: str, timeout_s: int = 90) -> None:
