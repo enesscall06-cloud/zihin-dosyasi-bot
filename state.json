@@ -6,7 +6,8 @@
     "terfi-ve-arkadaslik-ikilemi",
     "gece-kasa-hirsizligi-yalan-analizi",
     "HİPER ARACI PARK ET!",
-    "Gizli detayı 5 saniyede fark edebilir misin?"
+    "Gizli detayı 5 saniyede fark edebilir misin?",
+    "Bu sahnedeki sırrı çözmek için 5 saniyen var."
   ],
   "history": [
     {
@@ -36,8 +37,14 @@
       "topic_key": "gece-kasa-hirsizligi-yalan-analizi",
       "ig_media_id": "17879186889639563",
       "published_at": "2026-12-21T21:28:26.876620+03:00"
+    },
+    {
+      "episode": 3,
+      "category": "ZİHİN DOSYASI",
+      "hook": "Bu sahnedeki sırrı çözmek için 5 saniyen var.",
+      "solution": "İnsan beyni karanlık ve yüksek kontrastlı sahnelerde ilk önce en parlak noktaya kilitlenir. Bu yüzden asıl ipucu parlaklığın tam tersindeki koyu alanda saklanıyor."
     }
   ],
-  "post_count": 2,
+  "post_count": 3,
   "last_mode": "catch"
 }
