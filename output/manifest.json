@@ -1,11 +1,16 @@
 {
-  "mode": "STORY",
+  "mode": "CAROUSEL",
   "episode": 4,
-  "topic_key": "kahve-lekesi-vaka-04",
-  "core_story": "",
-  "caption": "",
+  "topic_key": "sucluluk-aktarimi-manipulasyonu",
+  "core_story": "Aksam saatlerinde ortak bir mekanda gecen olayda, arkadamin hatasini *sucluluk* aktarimi yaparak karsi tarafa yuklemesi ve bunun yarattigi psikolojik baskinin adim adim incelenmesi.",
+  "caption": "Haklıyken bir anda kendini özür dilerken buluyorsan, bu taktiktir. Bu durumu en çok kim yapıyor?\n\n#suclulukpsikolojisi #manipulasyonfarkindaligi #iletisimtuzaklari #psikolojianaliz #zihindosyasi",
   "files": [
-    "story.jpg"
+    "slide_01.jpg",
+    "slide_02.jpg",
+    "slide_03.jpg",
+    "slide_04.jpg",
+    "slide_05.jpg",
+    "slide_06.jpg"
   ],
-  "generated_at": "2026-12-21T11:31:01.217681+03:00"
+  "generated_at": "2026-12-21T20:15:23.547762+03:00"
 }
