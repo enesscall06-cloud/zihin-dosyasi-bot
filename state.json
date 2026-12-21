@@ -7,7 +7,8 @@
     "gece-kasa-hirsizligi-yalan-analizi",
     "HİPER ARACI PARK ET!",
     "Gizli detayı 5 saniyede fark edebilir misin?",
-    "Bu sahnedeki sırrı çözmek için 5 saniyen var."
+    "Bu sahnedeki sırrı çözmek için 5 saniyen var.",
+    "Hızlı okuma testi: İlk gördüğün 3 kelime ne?"
   ],
   "history": [
     {
@@ -43,8 +44,14 @@
       "category": "ZİHİN DOSYASI",
       "hook": "Bu sahnedeki sırrı çözmek için 5 saniyen var.",
       "solution": "İnsan beyni karanlık ve yüksek kontrastlı sahnelerde ilk önce en parlak noktaya kilitlenir. Bu yüzden asıl ipucu parlaklığın tam tersindeki koyu alanda saklanıyor."
+    },
+    {
+      "episode": 4,
+      "category": "MİNİ OYUN",
+      "hook": "Hızlı okuma testi: İlk gördüğün 3 kelime ne?",
+      "solution": "Eğlenceli gerçek: Çoğu insan hızlı düşünme oyunlarında o an en çok özlediği ya da en çok ihtiyacı olan şeyleri (örneğin tatil, uyku, para) söyler!"
     }
   ],
-  "post_count": 3,
+  "post_count": 4,
   "last_mode": "catch"
 }
