@@ -8,7 +8,8 @@
     "HİPER ARACI PARK ET!",
     "Gizli detayı 5 saniyede fark edebilir misin?",
     "Bu sahnedeki sırrı çözmek için 5 saniyen var.",
-    "Hızlı okuma testi: İlk gördüğün 3 kelime ne?"
+    "Hızlı okuma testi: İlk gördüğün 3 kelime ne?",
+    "5 saniyede farklı karakteri bulabilir misin?"
   ],
   "history": [
     {
@@ -50,8 +51,14 @@
       "category": "MİNİ OYUN",
       "hook": "Hızlı okuma testi: İlk gördüğün 3 kelime ne?",
       "solution": "Eğlenceli gerçek: Çoğu insan hızlı düşünme oyunlarında o an en çok özlediği ya da en çok ihtiyacı olan şeyleri (örneğin tatil, uyku, para) söyler!"
+    },
+    {
+      "episode": 5,
+      "category": "FARKLIYI BUL",
+      "hook": "5 saniyede farklı karakteri bulabilir misin?",
+      "solution": "Farklı olan karakter 'W' idi! 3. satır, 4. sütunda saklanıyordu. Diğerlerinin tamamı 'M' karakteriydi."
     }
   ],
-  "post_count": 4,
+  "post_count": 5,
   "last_mode": "catch"
 }
