@@ -47,7 +47,7 @@ OUTPUT_DIR = "output"
 ASSETS_DIR = "assets"
 STATE_FILE = "state.json"
 
-LOCAL_BASE_VIDEO = os.path.join(ASSETS_DIR, "luxury_desk.mp4")
+LOCAL_BASE_VIDEO = os.path.join(ASSETS_DIR, "fun_bg.mp4")
 PIXABAY_VIDEO_PATH = os.path.join(OUTPUT_DIR, "pixabay_bg.mp4")
 REELS_PATH = os.path.join(OUTPUT_DIR, "reels.mp4")
 COVER_PATH = os.path.join(OUTPUT_DIR, "cover.jpg")
@@ -64,76 +64,79 @@ HANDLE = "@zihindosyasi.ai"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
-LUXURY_PALETTE = {
-    "name": "Siyah Mermer & Altın & Zümrüt",
-    "bg_top": (8, 12, 10),
-    "bg_bot": (5, 7, 6),
-    "card": (12, 20, 16),
-    "gold": (218, 178, 92),
-    "emerald": (16, 78, 58),
-    "ivory": (245, 240, 228),
-    "dark_text": (12, 14, 12),
+# Canlı, Eğlenceli & Modern Renk Paleti
+FUN_PALETTE = {
+    "name": "Enerjik Lacivert & Mercan & Altın",
+    "bg_top": (18, 22, 56),
+    "bg_bot": (10, 12, 32),
+    "card": (22, 28, 66),
+    "accent": (255, 107, 74),     # Canlı Mercan / Turuncu
+    "gold": (255, 212, 71),       # Enerjik Sarı / Altın
+    "teal": (36, 209, 178),       # Turkuaz
+    "ivory": (250, 248, 244),
+    "dark_text": (16, 18, 36),
 }
 
-# Sabit sıralı Pixabay aramaları (her bölümde farklı atmosfer)
+# Sabit sıralı eğlenceli / canlı Pixabay video aramaları
 PIXABAY_QUERIES = [
-    "luxury gold",
-    "pocket watch",
-    "black marble",
-    "dark clock",
-    "mystery dark",
-    "gold particles",
+    "colorful neon abstract",
+    "bright bokeh lights",
+    "retro gaming neon",
+    "happy coffee morning",
+    "glowing colorful particles",
+    "city lights hyperlapse",
 ]
 
-# Sabit 3'lü yüksek etkileşim döngüsü + Her bölümün çözümü (solution)
+# Sabit 3'lü yüksek etkileşim döngüsü:
+# 1: MİNİ OYUN (Eğlenceli refleks/bulmaca) -> 2: KOMİK İKİLEM (Yorum/tartışma) -> 3: İLGİNÇ HİKAYE (Merak/takip)
 SERIES_ROTATION = [
     {
-        "category": "DİKKAT TESTİ",
-        "hook": "Altın anahtarı bulmak için 5 saniyen var.",
-        "sub": "Bulduysan ekrana iki kez dokun ve yoruma yaz!",
-        "voice": "Altın anahtarı bulmak için beş saniyen var.",
-        "cta": "Gördün mü? Yoruma 'BULDUM' yaz 👇",
-        "solution": "Altın anahtar, ilk bakışta doğrudan ışık yansımalarının yoğunlaştığı köşede yarı gizli duruyor. Videoyu 3. saniyede durdurup parlaklık kontrastına odaklandığında hemen seçiliyor.",
+        "category": "MİNİ OYUN",
+        "hook": "5 saniyede ekrandaki en farklı anı yakala!",
+        "sub": "Doğru anda durdur, kaçıncı denemede bulduğunu yaz!",
+        "voice": "Beş saniyelik refleks oyununa hazır mısın? Ekrandaki en farklı anı yakalamaya çalış!",
+        "cta": "İlk seferde yakalayanlar yoruma 'PRO' yazsın 🎮",
+        "solution": "İpucu: Gözünü ekranın ortasına sabitleyip tam 3. saniyede dokunduğunda en net kareyi yakalarsın! Arkadaşına gönder, o da denesin.",
     },
     {
-        "category": "GİZLİ DETAY",
-        "hook": "Gizli detayı 5 saniyede fark edebilir misin?",
-        "sub": "Sadece çok dikkatli gözler ilk seferde görüyor.",
-        "voice": "Gizli detayı fark etmek için beş saniyen var.",
-        "cta": "Fark ettiysen yoruma yaz, kaybetmemek için kaydet!",
-        "solution": "Gizli detay, arka plandaki gölge geçişi ile ana objenin birleştiği çizgide gizli. Çoğu kişi merkeze odaklandığı için kenarlardaki küçük ışık kırılmasını kaçırıyor.",
+        "category": "KOMİK İKİLEM",
+        "hook": "Ömür boyu sadece tek birini seçmek zorundasın!",
+        "sub": "A) Sınırsız tatil  •  B) Sınırsız ücretsiz yemek",
+        "voice": "Hangisini seçerdin? Ömür boyu sınırsız tatil mi, yoksa sınırsız ücretsiz yemek mi?",
+        "cta": "Tarafını seç! Yoruma 'A' ya da 'B' yaz 👇",
+        "solution": "Anket sonucu genelde başa baş gidiyor: Tatil diyenler 'gezerken zaten yeriz' diyor, yemek diyenler 'en büyük masraf yemek' diyor! Sen hangisindesin?",
     },
     {
-        "category": "ZİHİN DOSYASI",
-        "hook": "Bu sahnedeki sırrı çözmek için 5 saniyen var.",
-        "sub": "Gözünü kırpmadan odaklan ve cevabını yoruma yaz.",
-        "voice": "Bu sahnedeki sırrı bulmak için beş saniyen var.",
-        "cta": "Bulabildin mi? Arkadaşına gönder ve onu test et!",
-        "solution": "İnsan beyni karanlık ve yüksek kontrastlı sahnelerde ilk önce en parlak noktaya kilitlenir. Bu yüzden asıl ipucu parlaklığın tam tersindeki koyu alanda saklanıyor.",
+        "category": "İLGİNÇ HİKAYE",
+        "hook": "Bir yanlış mesaj yüzünden hayatı değişen adam!",
+        "sub": "Sonu gerçekten şaka gibi ama yaşanmış.",
+        "voice": "Yanlış numaraya atılan tek bir mesaj, iki yabancının hayatını nasıl değiştirdi? Hikaye devamında!",
+        "cta": "Senin başına böyle garip bir şey geldi mi? Yoruma yaz 😄",
+        "solution": "Yanlışlıkla Şükran Günü yemeğine davet edilen genç adam 'Yine de gelebilir miyim?' diye şaka yaptı. Ev sahibi kabul etti ve o günden sonra her yıl buluşup en yakın dost oldular!",
     },
     {
-        "category": "DİKKAT TESTİ",
-        "hook": "Çoğu kişinin kaçırdığı o tek işareti bul.",
-        "sub": "Ekrana odaklan, süren sadece 5 saniye!",
-        "voice": "Çoğu kişinin kaçırdığı işareti bulmak için beş saniyen var.",
-        "cta": "İlk seferde görenler yoruma '1' yazsın 👇",
-        "solution": "Videodaki tek işaret, hareketin ritmiyle ters yönde parlayan altın detaydır. Gözün akışa kapılmadan sabit bir noktaya bakarsan hemen fark edersin.",
+        "category": "MİNİ OYUN",
+        "hook": "Hızlı okuma testi: İlk gördüğün 3 kelime ne?",
+        "sub": "Sadece ilk baktığında gördüğün 3 şeyi yaz.",
+        "voice": "Bakalım ne kadar hızlısın? Önümüzdeki beş saniyede aklına gelen ilk üç kelimeyi yorumlara yaz!",
+        "cta": "İlk aklına gelenler kişiliğini ele veriyor 👇",
+        "solution": "Eğlenceli gerçek: Çoğu insan hızlı düşünme oyunlarında o an en çok özlediği ya da en çok ihtiyacı olan şeyleri (örneğin tatil, uyku, para) söyler!",
     },
     {
-        "category": "GİZLİ DETAY",
-        "hook": "Saatin durduğu anı yakalayabilir misin?",
-        "sub": "Doğru saniyede ekranı durdur ve kanıtla.",
-        "voice": "Saatin durduğu anı yakalamak için beş saniyen var.",
-        "cta": "Kaçıncı denemede yakaladın? Yoruma yaz!",
-        "solution": "Tik-tak sesinin en belirgin vuruşu her tam saniyede duyuluyor. Gözle değil ritimle sayarak ekrana dokunduğunda doğru anı çok daha kolay yakalarsın.",
+        "category": "KOMİK İKİLEM",
+        "hook": "Hangisi daha zor? Dürüstçe cevap ver!",
+        "sub": "A) 1 hafta telefonsuz  •  B) 1 hafta kahvesiz/çaysız",
+        "voice": "Dürüst ol! Bir hafta boyunca telefonsuz kalmak mı daha zor, yoksa kahve ve çaysız kalmak mı?",
+        "cta": "Cevabını yoruma yaz, arkadaşını etiketle ☕📱",
+        "solution": "Topluluğun büyük çoğunluğu telefonsuz 1 haftayı seçiyor çünkü çaysız ve kahvesiz sabah uyanmak imkansız geliyor!",
     },
     {
-        "category": "ZİHİN DOSYASI",
-        "hook": "Beynin bu görüntüyü neden yanlış okuyor?",
-        "sub": "Tekrar izlemeden önce ilk gördüğünü yaz.",
-        "voice": "Beynin bu görüntüyü neden yanlış okuyor, dikkatle izle.",
-        "cta": "İlk gördüğün neydi? Diğer bölümler profilde!",
-        "solution": "Buna 'seçici dikkat' denir: Zihin hızlı karar vermek için tanıdığı şekilleri tamamlar ve çevredeki küçük farklılıkları otomatik olarak görmezden gelir.",
+        "category": "İLGİNÇ HİKAYE",
+        "hook": "Unuttuğu ceketin cebinden çıkan sürpriz!",
+        "sub": "Herkesin hayal ettiği o küçük mucize.",
+        "voice": "Yıllar sonra giydiği eski bir ceketin cebinde ne buldu dersin? Gerçekten inanılmaz!",
+        "cta": "Sen hiç cebinde para unutup mutlu oldun mu? 👇",
+        "solution": "Eski ceketinin cebinde hem unutulmuş bir banknot hem de 5 yıl önce kendi kendine yazdığı 'Eğer bunu bulursan bugün kendine bir kahve ısmarla' notunu buldu!",
     },
 ]
 
@@ -161,7 +164,7 @@ def save_state(state: dict):
 # =========================================================
 # PIXABAY ÜCRETSİZ VİDEO İNDİRİCİ (SABİT SIRALI)
 # =========================================================
-def fetch_pixabay_luxury_video(out_path: str, post_num: int) -> bool:
+def fetch_pixabay_fun_video(out_path: str, post_num: int) -> bool:
     if not PIXABAY_API_KEY:
         return False
     query = PIXABAY_QUERIES[(post_num - 1) % len(PIXABAY_QUERIES)]
@@ -237,27 +240,28 @@ def tr_upper(text: str) -> str:
 
 
 # =========================================================
-# SABİT SIRALI SERİ İÇERİĞİ (GEMINI + DETERMINISTIK DÖNGÜ)
+# EĞLENCELİ SERİ İÇERİĞİ (GEMINI + SABİT DÖNGÜ)
 # =========================================================
-def get_luxury_content(state: dict, post_num: int) -> dict:
+def get_fun_content(state: dict, post_num: int) -> dict:
     used = state.get("used_topics", [])
     slot = SERIES_ROTATION[(post_num - 1) % len(SERIES_ROTATION)]
     category = slot["category"]
 
     if GEMINI_API_KEY:
         prompt = f"""
-Türkçe Instagram Reels için "{category}" kategorisinde, lüks, karanlık ve gizemli 1 kısa içerik üret.
+Türkçe Instagram Reels için "{category}" kategorisinde ÇOK EĞLENCELİ, samimi, merak uyandıran ve insanların arkadaşlarıyla paylaşacağı 1 kısa içerik üret.
+Karanlık veya gizemli/korkutucu OLMASIN. Enerjik, keyifli, gülümseten ve merak ettiren bir dil kullan.
 Bu seri "BÖLÜM #{post_num} • {category}" başlığıyla yayınlanacak.
-Reels yayınlandıktan sonra Story'de bölümün çözümü (solution) ayrıca paylaşılacak.
+Reels yayınlandıktan sonra Story'de bölümün sonucu/cevabı/hikayenin devamı (solution) ayrıca paylaşılacak.
 Daha önce kullanılan başlıklar (kesinlikle tekrar etme): {", ".join(used[-20:])}
 Sadece geçerli JSON döndür:
 {{
   "category": "{category}",
-  "hook": "Kısa, gizemli ve vurucu başlık (maksimum 7 kelime)",
-  "sub": "Kısa alt çağrı (maksimum 8 kelime)",
-  "voice": "Gizemli bir kadın sesinin okuyacağı 1 kısa Türkçe cümle",
-  "cta": "Yoruma yazma ve profile bakma çağrısı",
-  "solution": "Videoyu bulamayanlar için merak gideren, 1-2 cümlelik net ve tatmin edici Türkçe çözüm açıklaması"
+  "hook": "Eğlenceli, meraklandırıcı kısa başlık (maksimum 8 kelime)",
+  "sub": "Kısa seçenekler veya eğlenceli çağrı (maksimum 10 kelime)",
+  "voice": "Samimi ve enerjik bir kadın sesinin okuyacağı 1-2 kısa Türkçe cümle",
+  "cta": "Yoruma yazma ve arkadaşını etiketleme çağrısı",
+  "solution": "Hikayenin şaşırtıcı/komik devamı, oyunun ipucu veya ikilemin eğlenceli yorumu (1-2 cümle)"
 }}
 """
         try:
@@ -266,7 +270,7 @@ Sadece geçerli JSON döndür:
                 url,
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.8},
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.9},
                 },
                 timeout=20,
             )
@@ -280,20 +284,20 @@ Sadece geçerli JSON döndür:
                         data["solution"] = slot["solution"]
                     return data
         except Exception as e:
-            print("Gemini atlandı, sabit seri listesi kullanılıyor:", e)
+            print("Gemini atlandı, sabit eğlenceli liste kullanılıyor:", e)
 
     return dict(slot)
 
 
 # =========================================================
-# SES: GİZEMLİ KADIN SESİ + SAAT TİK-TAK
+# SES: ENERJİK & SAMİMİ TÜRKÇE KADIN SESİ + HAFİF RİTİM
 # =========================================================
 async def _tts_async(text: str, out_mp3: str):
-    comm = edge_tts.Communicate(text, "tr-TR-EmelNeural", rate="-6%", pitch="-6Hz")
+    comm = edge_tts.Communicate(text, "tr-TR-EmelNeural", rate="+6%", pitch="+2Hz")
     await comm.save(out_mp3)
 
 
-def make_mysterious_tts(text: str, out_mp3: str) -> float:
+def make_fun_tts(text: str, out_mp3: str) -> float:
     if edge_tts is None or not text.strip():
         return 0.0
     raw = out_mp3 + ".raw.mp3"
@@ -303,7 +307,7 @@ def make_mysterious_tts(text: str, out_mp3: str) -> float:
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-i", raw,
-                    "-af", "highpass=f=80,lowpass=f=7500,volume=1.35",
+                    "-af", "highpass=f=85,lowpass=f=9000,volume=1.35",
                     "-ar", "48000", "-b:a", "128k", out_mp3,
                 ],
                 check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -318,9 +322,10 @@ def make_mysterious_tts(text: str, out_mp3: str) -> float:
     return 0.0
 
 
-def make_clock_tick_wav(duration_sec: float = 8.0, out_wav: str = "output/clock_tick.wav") -> AudioFileClip:
+def make_soft_pop_bg_wav(duration_sec: float = 8.0, out_wav: str = "output/soft_pop.wav") -> AudioFileClip:
     sr = 48000
     n = int(duration_sec * sr)
+    notes = [523.25, 659.25, 783.99, 659.25]  # C5, E5, G5, E5 (hafif pozitif akor)
     with wave.open(out_wav, "w") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -328,59 +333,63 @@ def make_clock_tick_wav(duration_sec: float = 8.0, out_wav: str = "output/clock_
         frames = bytearray()
         for i in range(n):
             t = i / sr
-            sec_phase = t % 1.0
-            tick = math.sin(2 * math.pi * 1650.0 * sec_phase) * math.exp(-75.0 * sec_phase)
-            tock = math.sin(2 * math.pi * 1320.0 * ((t + 0.5) % 1.0)) * math.exp(-85.0 * ((t + 0.5) % 1.0)) * 0.65
-            amb = math.sin(2 * math.pi * 55.0 * t) * 0.05
-            val = int(max(-32767, min(32767, (tick * 0.45 + tock * 0.4 + amb) * 32767 * 0.42)))
+            beat_idx = int(t * 2) % len(notes)
+            phase = (t * 2) % 1.0
+            pluck = math.sin(2 * math.pi * notes[beat_idx] * t) * math.exp(-5.0 * phase)
+            sub = math.sin(2 * math.pi * 130.81 * t) * 0.12
+            val = int(max(-32767, min(32767, (pluck * 0.28 + sub) * 32767 * 0.25)))
             frames.extend(struct.pack("<h", val))
         wf.writeframes(frames)
     return AudioFileClip(out_wav).set_duration(duration_sec)
 
 
 # =========================================================
-# LÜKS OVERLAY, FALLBACK ARKA PLAN & ÇÖZÜM STORY KARTI
+# CANLI OVERLAY, FALLBACK ARKA PLAN & SONUÇ STORY KARTI
 # =========================================================
-def make_luxury_overlay_png(item: dict, post_num: int, out_png: str):
-    p = LUXURY_PALETTE
+def make_fun_overlay_png(item: dict, post_num: int, out_png: str):
+    p = FUN_PALETTE
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
 
-    for y in range(0, 480):
-        alpha = int(185 * (1 - y / 480))
-        d.line([(0, y), (W, y)], fill=(5, 8, 6, alpha))
-    for y in range(H - 440, H):
-        alpha = int(195 * ((y - (H - 440)) / 440))
-        d.line([(0, y), (W, y)], fill=(5, 8, 6, alpha))
+    # Üst ve alt okunabilirlik gölgesi
+    for y in range(0, 520):
+        alpha = int(170 * (1 - y / 520))
+        d.line([(0, y), (W, y)], fill=(10, 12, 30, alpha))
+    for y in range(H - 460, H):
+        alpha = int(185 * ((y - (H - 460)) / 460))
+        d.line([(0, y), (W, y)], fill=(10, 12, 30, alpha))
 
-    d.rounded_rectangle([38, 38, W - 38, H - 38], radius=36, outline=(*p["gold"], 155), width=2)
-    d.rounded_rectangle([48, 48, W - 48, H - 48], radius=30, outline=(*p["gold"], 60), width=1)
+    # İnce modern çerçeve
+    d.rounded_rectangle([36, 36, W - 36, H - 36], radius=40, outline=(*p["gold"], 165), width=3)
 
-    f_badge = load_font(24, bold=True)
-    bt = f"BÖLÜM #{post_num} • {tr_upper(item.get('category', 'GİZEM'))}"
+    # Üst rozet: BÖLÜM #X • MİNİ OYUN
+    f_badge = load_font(26, bold=True)
+    bt = f"BÖLÜM #{post_num} • {tr_upper(item.get('category', 'EĞLENCE'))}"
     bb = d.textbbox((0, 0), bt, font=f_badge)
-    bw = (bb[2] - bb[0]) + 60
+    bw = (bb[2] - bb[0]) + 64
     bx = (W - bw) // 2
-    d.rounded_rectangle([bx, 130, bx + bw, 186], radius=28, fill=(*p["emerald"], 230), outline=(*p["gold"], 235), width=2)
-    d.text((bx + 30, 144), bt, fill=p["gold"], font=f_badge)
+    d.rounded_rectangle([bx, 130, bx + bw, 190], radius=30, fill=(*p["accent"], 245))
+    d.text((bx + 32, 145), bt, fill=p["ivory"], font=f_badge)
 
-    f_hook = load_font(54, bold=True, serif=True)
-    d.multiline_text((W // 2, 235), textwrap.fill(item["hook"], width=22), fill=p["ivory"], font=f_hook, align="center", anchor="ma", spacing=14)
+    # Ana Başlık
+    f_hook = load_font(56, bold=True)
+    d.multiline_text((W // 2, 240), textwrap.fill(item["hook"], width=20), fill=p["ivory"], font=f_hook, align="center", anchor="ma", spacing=14)
 
-    f_cta = load_font(30, bold=False)
-    cta = item.get("sub", "")
-    cb = d.textbbox((0, 0), cta, font=f_cta)
-    d.text(((W - (cb[2] - cb[0])) // 2, H - 235), cta, fill=p["gold"], font=f_cta)
+    # Alt Bilgi / Seçenekler
+    f_sub = load_font(34, bold=True)
+    sub_text = textwrap.fill(item.get("sub", ""), width=26)
+    d.multiline_text((W // 2, H - 300), sub_text, fill=p["gold"], font=f_sub, align="center", anchor="ma", spacing=12)
 
+    # Hesap etiketi
     f_h = load_font(26, bold=True)
     hb = d.textbbox((0, 0), HANDLE, font=f_h)
-    d.text(((W - (hb[2] - hb[0])) // 2, H - 145), HANDLE, fill=(*p["ivory"], 210), font=f_h)
+    d.text(((W - (hb[2] - hb[0])) // 2, H - 135), HANDLE, fill=(*p["ivory"], 225), font=f_h)
 
     overlay.save(out_png, "PNG")
 
 
-def make_fallback_luxury_bg(out_jpg: str):
-    p = LUXURY_PALETTE
+def make_fallback_fun_bg(out_jpg: str):
+    p = FUN_PALETTE
     arr = np.zeros((H, W, 3), dtype=np.uint8)
     y_norm = np.linspace(0, 1, H)[:, None]
     for c in range(3):
@@ -389,15 +398,15 @@ def make_fallback_luxury_bg(out_jpg: str):
 
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([140, 560, 940, 1360], fill=(*p["emerald"], 135))
-    gd.ellipse([300, 740, 780, 1220], fill=(*p["gold"], 55))
-    glow = glow.filter(ImageFilter.GaussianBlur(140))
+    gd.ellipse([80, 420, 780, 1120], fill=(*p["accent"], 115))
+    gd.ellipse([320, 780, 1020, 1480], fill=(*p["teal"], 105))
+    glow = glow.filter(ImageFilter.GaussianBlur(150))
     img = Image.alpha_composite(img, glow)
     img.convert("RGB").save(out_jpg, "JPEG", quality=95)
 
 
 def make_solution_story(item: dict, post_num: int):
-    p = LUXURY_PALETTE
+    p = FUN_PALETTE
     arr = np.zeros((H, W, 3), dtype=np.uint8)
     y_norm = np.linspace(0, 1, H)[:, None]
     for c in range(3):
@@ -406,60 +415,50 @@ def make_solution_story(item: dict, post_num: int):
 
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([100, 420, 980, 1300], fill=(*p["emerald"], 130))
-    gd.ellipse([260, 620, 820, 1180], fill=(*p["gold"], 48))
+    gd.ellipse([80, 380, 960, 1260], fill=(*p["accent"], 95))
+    gd.ellipse([240, 700, 980, 1440], fill=(*p["teal"], 95))
     glow = glow.filter(ImageFilter.GaussianBlur(150))
     img = Image.alpha_composite(img, glow)
 
     card = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     cd = ImageDraw.Draw(card)
-    cd.rounded_rectangle([38, 38, W - 38, H - 38], radius=36, outline=(*p["gold"], 150), width=2)
-    cd.rounded_rectangle([72, 330, W - 72, 1520], radius=44, fill=(*p["card"], 225), outline=(*p["gold"], 230), width=3)
-    cd.rounded_rectangle([88, 346, W - 88, 1504], radius=34, outline=(255, 255, 255, 32), width=1)
+    cd.rounded_rectangle([38, 38, W - 38, H - 38], radius=40, outline=(*p["gold"], 160), width=3)
+    cd.rounded_rectangle([72, 330, W - 72, 1520], radius=44, fill=(*p["card"], 232), outline=(*p["gold"], 235), width=3)
     img = Image.alpha_composite(img, card)
 
     d = ImageDraw.Draw(img)
 
-    # Üst rozet: BÖLÜM #X ÇÖZÜMÜ
+    # Üst rozet: BÖLÜM #X CEVABI / DEVAMI
     f_badge = load_font(30, bold=True)
-    bt = f"BÖLÜM #{post_num} ÇÖZÜMÜ"
+    bt = f"BÖLÜM #{post_num} • CEVAP & DEVAMI"
     bb = d.textbbox((0, 0), bt, font=f_badge)
     bw = (bb[2] - bb[0]) + 72
     bx = (W - bw) // 2
     d.rounded_rectangle([bx, 200, bx + bw, 272], radius=36, fill=p["gold"])
     d.text((bx + 36, 217), bt, fill=p["dark_text"], font=f_badge)
 
-    # Soru / Başlık
-    f_cat = load_font(26, bold=True)
-    cat_t = tr_upper(item.get("category", "GİZEM"))
+    f_cat = load_font(28, bold=True)
+    cat_t = tr_upper(item.get("category", "EĞLENCE"))
     cb = d.textbbox((0, 0), cat_t, font=f_cat)
-    d.text(((W - (cb[2] - cb[0])) // 2, 415), cat_t, fill=p["gold"], font=f_cat)
+    d.text(((W - (cb[2] - cb[0])) // 2, 415), cat_t, fill=p["accent"], font=f_cat)
 
-    f_hook = load_font(44, bold=True, serif=True)
-    d.multiline_text((W // 2, 485), textwrap.fill(item["hook"], width=24), fill=p["ivory"], font=f_hook, align="center", anchor="ma", spacing=14)
+    f_hook = load_font(44, bold=True)
+    d.multiline_text((W // 2, 485), textwrap.fill(item["hook"], width=22), fill=p["ivory"], font=f_hook, align="center", anchor="ma", spacing=14)
 
-    # Altın ayraç çizgisi
-    d.rounded_rectangle([180, 745, W - 180, 751], radius=3, fill=p["gold"])
+    d.rounded_rectangle([180, 745, W - 180, 752], radius=4, fill=p["gold"])
 
-    # Çözüm metni
-    f_lbl = load_font(28, bold=True)
-    lbl = "CEVAP & AÇIKLAMA"
-    lb = d.textbbox((0, 0), lbl, font=f_lbl)
-    d.text(((W - (lb[2] - lb[0])) // 2, 810), lbl, fill=p["gold"], font=f_lbl)
+    f_sol = load_font(40, bold=False)
+    sol_text = textwrap.fill(item.get("solution", ""), width=25)
+    d.multiline_text((W // 2, 845), sol_text, fill=p["ivory"], font=f_sol, align="center", anchor="ma", spacing=18)
 
-    f_sol = load_font(38, bold=False)
-    sol_text = textwrap.fill(item.get("solution", ""), width=26)
-    d.multiline_text((W // 2, 890), sol_text, fill=p["ivory"], font=f_sol, align="center", anchor="ma", spacing=18)
-
-    # Alt çağrı
     f_cta = load_font(30, bold=True)
-    cta_t = "Doğru bildin mi? Önceki bölümler profilde!"
+    cta_t = "Eğlendiysen takip et, sonraki bölüm yolda!"
     ctb = d.textbbox((0, 0), cta_t, font=f_cta)
     d.text(((W - (ctb[2] - ctb[0])) // 2, 1385), cta_t, fill=p["gold"], font=f_cta)
 
     f_h = load_font(26, bold=True)
     hb = d.textbbox((0, 0), HANDLE, font=f_h)
-    d.text(((W - (hb[2] - hb[0])) // 2, 1620), HANDLE, fill=(*p["ivory"], 215), font=f_h)
+    d.text(((W - (hb[2] - hb[0])) // 2, 1620), HANDLE, fill=(*p["ivory"], 220), font=f_h)
 
     img.convert("RGB").save(SOLUTION_STORY_JPG_PATH, "JPEG", quality=95)
 
@@ -480,15 +479,18 @@ def make_solution_story(item: dict, post_num: int):
 # =========================================================
 # VİDEO, KAPAK & STORY ÜRETİMİ
 # =========================================================
-def build_luxury_reels(item: dict, post_num: int):
-    total_dur = 8.0
-    overlay_png = os.path.join(OUTPUT_DIR, "luxury_overlay.png")
-    make_luxury_overlay_png(item, post_num, overlay_png)
+def build_fun_reels(item: dict, post_num: int):
+    tts_mp3 = os.path.join(OUTPUT_DIR, "fun_voice.mp3")
+    vdur = make_fun_tts(item["voice"], tts_mp3)
+    total_dur = max(8.0, min(14.0, vdur + 1.8 if vdur > 0.3 else 8.0))
+
+    overlay_png = os.path.join(OUTPUT_DIR, "fun_overlay.png")
+    make_fun_overlay_png(item, post_num, overlay_png)
 
     bg_source = None
     if os.path.exists(LOCAL_BASE_VIDEO) and os.path.getsize(LOCAL_BASE_VIDEO) > 10000:
         bg_source = LOCAL_BASE_VIDEO
-    elif fetch_pixabay_luxury_video(PIXABAY_VIDEO_PATH, post_num):
+    elif fetch_pixabay_fun_video(PIXABAY_VIDEO_PATH, post_num):
         bg_source = PIXABAY_VIDEO_PATH
 
     if bg_source:
@@ -505,9 +507,9 @@ def build_luxury_reels(item: dict, post_num: int):
             loops = math.ceil(total_dur / base.duration)
             base = concatenate_videoclips([base] * loops).subclip(0, total_dur)
     else:
-        print("[VIDEO] Yedek zümrüt/altın arka plan üretiliyor (PIXABAY_API_KEY veya assets/luxury_desk.mp4 ekle).")
+        print("[VIDEO] Yedek canlı arka plan üretiliyor.")
         bg_jpg = os.path.join(OUTPUT_DIR, "fallback_bg.jpg")
-        make_fallback_luxury_bg(bg_jpg)
+        make_fallback_fun_bg(bg_jpg)
         base = ImageClip(bg_jpg).set_duration(total_dur)
 
     cover_frame = base.get_frame(min(1.0, base.duration / 2))
@@ -519,11 +521,11 @@ def build_luxury_reels(item: dict, post_num: int):
     # 1. Story: Duyuru Kartı
     story_img = cover_comp.copy()
     sd = ImageDraw.Draw(story_img)
-    sd.rounded_rectangle([190, 66, W - 190, 120], radius=27, fill=LUXURY_PALETTE["gold"])
+    sd.rounded_rectangle([190, 66, W - 190, 120], radius=27, fill=FUN_PALETTE["gold"])
     f_st = load_font(25, bold=True)
     st_t = f"BÖLÜM #{post_num} YAYINDA • {tr_upper(item['category'])}"
     sb = sd.textbbox((0, 0), st_t, font=f_st)
-    sd.text(((W - (sb[2] - sb[0])) // 2, 79), st_t, fill=LUXURY_PALETTE["dark_text"], font=f_st)
+    sd.text(((W - (sb[2] - sb[0])) // 2, 79), st_t, fill=FUN_PALETTE["dark_text"], font=f_st)
     story_img.save(STORY_JPG_PATH, "JPEG", quality=95)
 
     subprocess.run(
@@ -539,21 +541,18 @@ def build_luxury_reels(item: dict, post_num: int):
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
 
-    # 2. Story: Çözüm Kartı
+    # 2. Story: Cevap / Devam Kartı
     make_solution_story(item, post_num)
 
     overlay_clip = ImageClip(overlay_png).set_duration(total_dur)
     video = CompositeVideoClip([base, overlay_clip], size=(W, H)).set_duration(total_dur)
 
-    tick_audio = make_clock_tick_wav(total_dur)
-    tts_mp3 = os.path.join(OUTPUT_DIR, "luxury_voice.mp3")
-    vdur = make_mysterious_tts(item["voice"], tts_mp3)
-
+    bg_audio = make_soft_pop_bg_wav(total_dur)
     if vdur > 0.3:
-        voice_audio = AudioFileClip(tts_mp3).set_start(0.4).volumex(1.4)
-        final_audio = CompositeAudioClip([tick_audio, voice_audio]).set_duration(total_dur)
+        voice_audio = AudioFileClip(tts_mp3).set_start(0.3).volumex(1.45)
+        final_audio = CompositeAudioClip([bg_audio, voice_audio]).set_duration(total_dur)
     else:
-        final_audio = tick_audio
+        final_audio = bg_audio
 
     raw_mp4 = os.path.join(OUTPUT_DIR, "raw_reels.mp4")
     video.set_audio(final_audio).write_videofile(
@@ -586,13 +585,13 @@ def build_luxury_reels(item: dict, post_num: int):
 
 
 def build_caption(item: dict, post_num: int) -> str:
-    cat = tr_upper(item.get("category", "GİZEM"))
+    cat = tr_upper(item.get("category", "EĞLENCE"))
     return (
-        f"🗝️ BÖLÜM #{post_num} • {cat}\n"
+        f"🎮 BÖLÜM #{post_num} • {cat}\n"
         f"{item['hook']}\n\n"
-        f"{item.get('cta', 'Bulduysan yoruma yaz 👇')}\n\n"
-        f"💡 Çözümü birazdan Story'de! Önceki bölümler profilde, kaçırmamak için {HANDLE} hesabını takip et.\n\n"
-        f"#zihindosyasi #gizem #dikkattesti #dedektif #bulmaca #altınanahtar #keşfet #reels"
+        f"{item.get('cta', 'Yoruma yaz 👇')}\n\n"
+        f"✨ Cevabı ve hikayenin devamı hemen Story'de! Eğlenmek için {HANDLE} hesabını takip et.\n\n"
+        f"#zihindosyasi #eğlence #minioyun #ikilem #hikaye #keşfet #reels #türkiye"
     )
 
 
@@ -694,14 +693,14 @@ def notify_telegram(msg: str):
 def stage_prepare():
     state = load_state()
     post_num = int(state.get("post_count", 0)) + 1
-    item = get_luxury_content(state, post_num)
+    item = get_fun_content(state, post_num)
     caption = build_caption(item, post_num)
 
-    build_luxury_reels(item, post_num)
+    build_fun_reels(item, post_num)
 
     meta = {
         "post_num": post_num,
-        "category": item.get("category", "GİZEM"),
+        "category": item.get("category", "EĞLENCE"),
         "topic_key": item["hook"],
         "solution": item.get("solution", ""),
         "caption": caption,
@@ -718,7 +717,7 @@ def stage_publish():
         meta = json.load(f)
 
     if DRY_RUN:
-        print(f"[DRY_RUN] Yayın atlandı. Bölüm #{meta['post_num']} • {meta.get('category', '')} ve Çözüm Story hazır.")
+        print(f"[DRY_RUN] Yayın atlandı. Bölüm #{meta['post_num']} • {meta.get('category', '')} hazır.")
         return
 
     if not IG_USER_ID or not IG_ACCESS_TOKEN:
@@ -734,7 +733,7 @@ def stage_publish():
     except Exception as e:
         print("[UYARI] Duyuru Story yüklenemedi:", e)
 
-    # 3) Çözüm Story Yayınla ("BÖLÜM #X ÇÖZÜMÜ")
+    # 3) Cevap / Devam Story Yayınla
     solution_story_id = ""
     try:
         time.sleep(8)
@@ -754,11 +753,11 @@ def stage_publish():
     save_state(state)
 
     report = (
-        f"✅ Zihin Dosyası Yayında! (Bölüm #{meta['post_num']} • {meta.get('category', '')})\n"
+        f"🎉 Zihin Dosyası (Eğlence Serisi) Yayında! (Bölüm #{meta['post_num']} • {meta.get('category', '')})\n"
         f"• Başlık: {meta['topic_key']}\n"
         f"• Reels ID: {reels_id}\n"
         f"• Duyuru Story ID: {story_id or 'Atlandı'}\n"
-        f"• Çözüm Story ID: {solution_story_id or 'Atlandı'}"
+        f"• Cevap/Devam Story ID: {solution_story_id or 'Atlandı'}"
     )
     print(report)
     notify_telegram(report)
@@ -767,7 +766,7 @@ def stage_publish():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", choices=["prepare", "publish", "all"], default="all")
-    parser.add_argument("--mode", default="luxury")
+    parser.add_argument("--mode", default="fun")
     args = parser.parse_args()
 
     if args.stage == "prepare":
