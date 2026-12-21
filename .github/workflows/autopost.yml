@@ -2,110 +2,76 @@ name: Zihin Dosyasi Autopost
 
 on:
   schedule:
-    # 12:30 TR (UTC+3) -> Bulmaca
-    - cron: '30 9 * * *'
-    # 18:30 TR (UTC+3) -> Araba / Karakter Yakalama Oyunu
-    - cron: '30 15 * * *'
-    # 21:30 TR (UTC+3) -> Psikoloji & Gizem
-    - cron: '30 18 * * *'
-
+    # Türkiye saatiyle (UTC+3) günde 3 paylaşım: 12:30, 18:30, 21:30
+    - cron: "30 9 * * *"
+    - cron: "30 15 * * *"
+    - cron: "30 18 * * *"
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'Yayın konusu'
-        required: false
-        default: 'auto'
-        type: choice
-        options:
-          - auto
-          - puzzle
-          - catch
-          - mystery
       dry_run:
-        description: 'Test modu (true = Instagrama atma)'
+        description: "Test modu (true = yayınlamaz, sadece video üretir)"
         required: false
-        default: 'false'
+        default: "false"
         type: choice
         options:
-          - 'false'
-          - 'true'
+          - "false"
+          - "true"
+      mode:
+        description: "Çalıştırılacak mod"
+        required: false
+        default: "luxury"
+        type: choice
+        options:
+          - "luxury"
 
 permissions:
   contents: write
 
-concurrency:
-  group: zihin-dosyasi-autopost
-  cancel-in-progress: false
-
 jobs:
-  run:
+  autopost:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    env:
-      IG_USER_ID: ${{ secrets.IG_USER_ID }}
-      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-      IG_GRAPH_VERSION: ${{ secrets.IG_GRAPH_VERSION }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+    timeout-minutes: 15
 
     steps:
-      - name: Repoyu Çek
+      - name: Depoyu indir
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Python 3.11 Kur
+      - name: Python 3.11 kur
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-          cache: 'pip'
+          python-version: "3.11"
 
-      - name: Sistem Paketleri (FFmpeg ve Türkçe Fontlar) Kur
+      - name: FFmpeg ve Türkçe destekli fontları kur
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-montserrat
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation
 
-      - name: Python Kütüphanelerini Kur
+      - name: Python kütüphanelerini kur
         run: |
-          python -m pip install --upgrade pip -q
-          pip install -q -r requirements.txt
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Video & Story Hazırla ve Yayınla
+      - name: Video hazırla ve Instagram'da yayınla
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_GRAPH_VERSION: ${{ secrets.IG_GRAPH_VERSION }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: |
-          EVENT="${{ github.event_name }}"
-          CRON="${{ github.event.schedule }}"
-          MODE="${{ github.event.inputs.mode || 'auto' }}"
-
-          if [ "$EVENT" = "schedule" ]; then
-            if [ "$CRON" = "30 9 * * *" ]; then
-              MODE="puzzle"
-            elif [ "$CRON" = "30 15 * * *" ]; then
-              MODE="catch"
-            elif [ "$CRON" = "30 18 * * *" ]; then
-              MODE="mystery"
-            fi
-          fi
-
+          MODE="${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'luxury' }}"
           echo ">>> Çalıştırılan mod: $MODE | DRY_RUN: $DRY_RUN"
           python bot.py --stage prepare --mode "$MODE"
           python bot.py --stage publish
 
-      - name: State Dosyasını Kaydet
-        if: always()
+      - name: state.json güncellemesini kaydet
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != 'true' }}
         run: |
-          git config user.name "zihin-dosyasi-bot"
-          git config user.email "bot@zihindosyasi.ai"
-          if [ -f "state.json" ]; then
-            git add state.json
-          fi
-          if git diff --cached --quiet; then
-            echo "Kaydedilecek yeni değişiklik yok."
-          else
-            git commit -m "chore: update state.json [skip ci]"
-            git pull --rebase origin "${{ github.ref_name }}" || true
-            git push origin "HEAD:${{ github.ref_name }}"
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add state.json || true
+          git diff --cached --quiet || git commit -m "chore: update state.json [skip ci]"
+          git push || true
