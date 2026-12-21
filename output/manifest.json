@@ -1,16 +1,11 @@
 {
-  "mode": "CAROUSEL",
+  "mode": "REELS",
   "episode": 4,
-  "topic_key": "sucluluk-aktarimi-manipulasyonu",
-  "core_story": "Aksam saatlerinde ortak bir mekanda gecen olayda, arkadamin hatasini *sucluluk* aktarimi yaparak karsi tarafa yuklemesi ve bunun yarattigi psikolojik baskinin adim adim incelenmesi.",
-  "caption": "Haklıyken bir anda kendini özür dilerken buluyorsan, bu taktiktir. Bu durumu en çok kim yapıyor?\n\n#suclulukpsikolojisi #manipulasyonfarkindaligi #iletisimtuzaklari #psikolojianaliz #zihindosyasi",
+  "topic_key": "gece-kasa-hirsizligi-yalan-analizi",
+  "core_story": "Gece yarısı ofiste kasadan para çalındığını iddia eden müdürün aynı sorguda verdiği birbiriyle çelişen iki ifadeyi ifşa ediyoruz.",
+  "caption": "Gece yarısı ofiste yaşanan soygunda müdürün aynı sorguda verdiği çelişkili ifadeler yakalandı. Sence bu yalanı ele veren ilk cümle hangisi?\n\n#subemuduru #kasahirsizligi #ifadeceliskisi #gecevardiyasi #zihindosyasi",
   "files": [
-    "slide_01.jpg",
-    "slide_02.jpg",
-    "slide_03.jpg",
-    "slide_04.jpg",
-    "slide_05.jpg",
-    "slide_06.jpg"
+    "latest.mp4"
   ],
-  "generated_at": "2026-12-21T20:15:23.547762+03:00"
+  "generated_at": "2026-12-21T21:26:04.688160+03:00"
 }
