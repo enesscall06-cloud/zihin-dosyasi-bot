@@ -1,11 +1,11 @@
 {
-  "mode": "REELS",
-  "episode": 3,
-  "topic_key": "terfi-ve-arkadaslik-ikilemi",
-  "core_story": "Sabah erken saatlerde masasında bulduğu gizli terfi listesinde en yakın arkadaşının adını silip kendi adını yazma fırsatı bulan bir çalışanın ikilemi.",
-  "caption": "Sabah masada bulduğun gizli liste hayatını değiştirebilir. Arkadaşının hakkını yemek mi, kendi şansından vazgeçmek mi?\n\n#ofishayati #terfisavasi #isyerihikayeleri #vicdanmuhasebesi #zihindosyasi",
+  "mode": "STORY",
+  "episode": 4,
+  "topic_key": "kahve-lekesi-vaka-04",
+  "core_story": "",
+  "caption": "",
   "files": [
-    "latest.mp4"
+    "story.jpg"
   ],
-  "generated_at": "2026-12-21T00:20:29.524975+03:00"
+  "generated_at": "2026-12-21T11:31:01.217681+03:00"
 }
