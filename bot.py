@@ -242,7 +242,6 @@ def tr_upper(text: str) -> str:
 # LÜKS ARKA PLAN, GLASSMORPHISM KART & NEON EFEKTLERİ
 # =========================================================
 def make_luxury_canvas(palette: dict) -> Image.Image:
-    # 1) Dikey gradyan taban
     arr = np.zeros((H, W, 4), dtype=np.uint8)
     y_norm = np.linspace(0, 1, H)[:, None]
     for c in range(3):
@@ -250,7 +249,6 @@ def make_luxury_canvas(palette: dict) -> Image.Image:
     arr[:, :, 3] = 255
     canvas = Image.fromarray(arr, mode="RGBA")
 
-    # 2) Hacimli neon ışık küreleri (Volumetric Glow)
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     gd.ellipse([-180, 120, 780, 1080], fill=(*palette["accent"], 72))
@@ -259,22 +257,18 @@ def make_luxury_canvas(palette: dict) -> Image.Image:
     glow = glow.filter(ImageFilter.GaussianBlur(170))
     canvas = Image.alpha_composite(canvas, glow)
 
-    # 3) Perspektifli lüks zemin ızgarası (Cyber Floor)
     floor = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     fd = ImageDraw.Draw(floor)
     horizon_y = 1220
-    # Yatay çizgiler (altta genişleyerek)
     for i in range(1, 14):
         yy = horizon_y + int((i ** 1.65) * 9)
         if yy < H:
             alpha = min(90, 16 + i * 6)
             fd.line([(0, yy), (W, yy)], fill=(*palette["accent"], alpha), width=2)
-    # Perspektif dikey ışınlar
     for x in range(-600, W + 601, 140):
         fd.line([(W // 2, horizon_y), (x, H)], fill=(*palette["accent2"], 36), width=2)
     canvas = Image.alpha_composite(canvas, floor)
 
-    # 4) Üst atmosfer ışık hüzmeleri & yıldız/toz parçacıkları
     sparks = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sparks)
     rng = random.Random(42)
@@ -287,11 +281,9 @@ def make_luxury_canvas(palette: dict) -> Image.Image:
         sd.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(*col, al))
     canvas = Image.alpha_composite(canvas, sparks)
 
-    # 5) Lüks kenar çerçevesi (ince HUD line)
     hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     hd = ImageDraw.Draw(hud)
     hd.rounded_rectangle([32, 32, W - 32, H - 32], radius=44, outline=(255, 255, 255, 26), width=2)
-    # Köşe parlamaları
     for (cx, cy, sx, sy) in [(32, 32, 1, 1), (W - 32, 32, -1, 1), (32, H - 32, 1, -1), (W - 32, H - 32, -1, -1)]:
         hd.line([(cx, cy + sy * 80), (cx, cy)], fill=(*palette["accent"], 190), width=5)
         hd.line([(cx, cy), (cx + sx * 80, cy)], fill=(*palette["accent"], 190), width=5)
@@ -302,14 +294,10 @@ def draw_glass_card(img: Image.Image, box: tuple, palette: dict, radius: int = 4
     x1, y1, x2, y2 = box
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(layer)
-    # Dış yumuşak gölge / neon halo
     if accent_border:
         ld.rounded_rectangle([x1 - 4, y1 - 4, x2 + 4, y2 + 4], radius=radius + 4, outline=(*palette["accent"], 90), width=8)
-    # Cam taban
     ld.rounded_rectangle([x1, y1, x2, y2], radius=radius, fill=(*palette["card"], 215))
-    # Üst parlaklık şeridi
     ld.rounded_rectangle([x1 + 2, y1 + 2, x2 - 2, y1 + 48], radius=radius, fill=(255, 255, 255, 16))
-    # Çift ince kenarlık
     ld.rounded_rectangle([x1, y1, x2, y2], radius=radius, outline=(*palette["accent"], 220) if accent_border else (255, 255, 255, 65), width=3)
     ld.rounded_rectangle([x1 + 10, y1 + 10, x2 - 10, y2 - 10], radius=max(8, radius - 8), outline=(255, 255, 255, 28), width=1)
     return Image.alpha_composite(img, layer)
@@ -322,7 +310,6 @@ def draw_header_badge(draw: ImageDraw.ImageDraw, text: str, palette: dict, y: in
     tw = (bb[2] - bb[0]) + 64
     th = 62
     x1 = (W - tw) // 2
-    # Dış parıltı
     draw.rounded_rectangle([x1 - 4, y - 4, x1 + tw + 4, y + th + 4], radius=22, outline=(*palette["accent"], 100), width=4)
     draw.rounded_rectangle([x1, y, x1 + tw, y + th], radius=18, fill=palette["accent"])
     draw.text((x1 + 32, y + 15), t, fill=palette["text_dark"], font=fnt)
@@ -343,26 +330,20 @@ def draw_target_zone(img: Image.Image, x1: int, y1: int, x2: int, y2: int, palet
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(layer)
 
-    # Dış neon hale
     ld.rounded_rectangle([x1 - 10, y1 - 10, x2 + 10, y2 + 10], radius=34, outline=(*palette["accent"], 70), width=14)
-    # Koyu hedef camı
     ld.rounded_rectangle([x1, y1, x2, y2], radius=28, fill=(8, 12, 20, 195), outline=(*palette["accent"], 240), width=5)
 
-    # Radar halkaları
     for r, al in [(135, 65), (90, 95), (42, 130)]:
         ld.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(*palette["accent2"], al), width=3)
 
-    # Dikey lazer çizgisi
     ld.line([(cx, y1 - 18), (cx, y2 + 18)], fill=(*palette["accent"], 180), width=4)
     ld.line([(cx, y1 - 18), (cx, y2 + 18)], fill=(255, 255, 255, 220), width=2)
 
-    # Köşe kilit braketleri (AAA HUD hissi)
     b = 48
     for (kx, ky, sx, sy) in [(x1, y1, 1, 1), (x2, y1, -1, 1), (x1, y2, 1, -1), (x2, y2, -1, -1)]:
         ld.line([(kx - sx * 6, ky + sy * b), (kx - sx * 6, ky - sy * 6)], fill=(255, 255, 255, 240), width=6)
         ld.line([(kx - sx * 6, ky - sy * 6), (kx + sx * b, ky - sy * 6)], fill=(255, 255, 255, 240), width=6)
 
-    # Üst/Alt mini "HEDEF" etiketi
     f_mini = load_font(20, True)
     mt = "HEDEF ALANI"
     mb = ld.textbbox((0, 0), mt, font=f_mini)
@@ -381,7 +362,6 @@ def draw_luxury_car(img: Image.Image, cx: int, cy: int, scale: float, body_color
     ld = ImageDraw.Draw(layer)
     s = scale
 
-    # Hız izi (Motion trail)
     trail_dir = -direction
     for i in range(5):
         tx1 = cx + trail_dir * int((125 + i * 38) * s)
@@ -389,11 +369,9 @@ def draw_luxury_car(img: Image.Image, cx: int, cy: int, scale: float, body_color
         ty = cy - int((22 - i * 11) * s)
         ld.line([(tx1, ty), (tx2, ty)], fill=(*glow_color, max(20, 150 - i * 28)), width=max(2, int((7 - i) * s)))
 
-    # Alt neon aydınlatma (Underglow)
     ug = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ugd = ImageDraw.Draw(ug)
     ugd.ellipse([cx - int(165 * s), cy + int(22 * s), cx + int(165 * s), cy + int(72 * s)], fill=(*glow_color, 150))
-    # Far ışık huzmesi (Headlight beam)
     fx = cx + int(155 * s) * direction
     beam_pts = [
         (fx, cy + int(2 * s)),
@@ -408,51 +386,41 @@ def draw_luxury_car(img: Image.Image, cx: int, cy: int, scale: float, body_color
     def pt(dx, dy):
         return (cx + int(dx * s * direction), cy + int(dy * s))
 
-    # Arka spoyler (Wing)
     sp_pts = [pt(-152, -26), pt(-172, -62), pt(-138, -62), pt(-124, -22)]
     ld.polygon(sp_pts, fill=(20, 24, 34, 255))
     ld.line(sp_pts + [sp_pts[0]], fill=(*glow_color, 230), width=max(2, int(3 * s)))
 
-    # Ana gövde (Aerodinamik hiper araba silueti)
     body_pts = [
         pt(-162, 34), pt(-158, -8), pt(-128, -22), pt(-68, -24),
         pt(-16, -68), pt(54, -66), pt(106, -22), pt(158, -4),
         pt(166, 20), pt(158, 36), pt(-152, 36),
     ]
     ld.polygon(body_pts, fill=(*body_color, 255))
-    # Metalik üst parlaklık şeridi
     hi_pts = [pt(-64, -22), pt(-14, -62), pt(52, -60), pt(96, -24)]
     ld.polygon(hi_pts, fill=(255, 255, 255, 65))
-    # Gövde alt koyu etek (Carbon diffuser)
     skirt_pts = [pt(-156, 36), pt(-148, 16), pt(150, 16), pt(158, 36)]
     ld.polygon(skirt_pts, fill=(14, 16, 22, 245))
     ld.line(body_pts + [body_pts[0]], fill=(255, 255, 255, 210), width=max(2, int(3 * s)))
 
-    # Karartılmış kokpit camı
     win_pts = [pt(-56, -22), pt(-14, -56), pt(48, -54), pt(88, -22)]
     ld.polygon(win_pts, fill=(12, 20, 34, 255))
     ld.line([pt(-36, -30), pt(22, -48)], fill=(255, 255, 255, 130), width=max(2, int(4 * s)))
 
-    # Yan hava girişi çizgisi
     ld.line([pt(-36, -4), pt(38, 10)], fill=(12, 16, 24, 200), width=max(2, int(5 * s)))
     ld.line([pt(-36, 2), pt(38, 14)], fill=(*glow_color, 180), width=max(1, int(2 * s)))
 
-    # Ön LED far & Arka neon stop
     ld.polygon([pt(126, -2), pt(158, 4), pt(152, 14), pt(120, 8)], fill=(255, 255, 220, 255))
     ld.polygon([pt(-158, -4), pt(-132, 0), pt(-132, 12), pt(-158, 10)], fill=(255, 35, 65, 255))
 
-    # Detaylı yarış jantları + fren kaliperi
     for wx in (-92, 92):
         wcx, wcy = pt(wx, 32)
         r = int(34 * s)
         ld.ellipse([wcx - r, wcy - r, wcx + r, wcy + r], fill=(14, 16, 22, 255), outline=(*glow_color, 255), width=max(2, int(4 * s)))
         ri = int(20 * s)
         ld.ellipse([wcx - ri, wcy - ri, wcx + ri, wcy + ri], fill=(32, 38, 52, 255), outline=(220, 232, 255, 220), width=max(2, int(3 * s)))
-        # 5 kollu jant
         for ang in range(0, 360, 72):
             rad = math.radians(ang)
             ld.line([(wcx, wcy), (wcx + int(math.cos(rad) * ri), wcy + int(math.sin(rad) * ri))], fill=(230, 240, 255, 220), width=max(2, int(2 * s)))
-        # Merkez bijon
         rc = int(6 * s)
         ld.ellipse([wcx - rc, wcy - rc, wcx + rc, wcy + rc], fill=(*body_color, 255))
 
@@ -463,7 +431,6 @@ def draw_cyber_character(img: Image.Image, cx: int, cy: int, scale: float, prima
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     s = scale
 
-    # Enerji aurası
     aura = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ad = ImageDraw.Draw(aura)
     ad.ellipse([cx - int(115 * s), cy - int(160 * s), cx + int(115 * s), cy + int(130 * s)], fill=(*secondary, 85))
@@ -472,42 +439,34 @@ def draw_cyber_character(img: Image.Image, cx: int, cy: int, scale: float, prima
     layer = Image.alpha_composite(layer, aura)
     ld = ImageDraw.Draw(layer)
 
-    # Omuz zırhları
     for side in (-1, 1):
         ox = cx + int(76 * s * side)
         ld.ellipse([ox - int(28 * s), cy - int(16 * s), ox + int(28 * s), cy + int(34 * s)], fill=(26, 32, 48, 255), outline=(*primary, 240), width=max(2, int(4 * s)))
 
-    # Gövde zırhı
     ld.rounded_rectangle(
         [cx - int(66 * s), cy - int(18 * s), cx + int(66 * s), cy + int(90 * s)],
         radius=int(28 * s), fill=(22, 26, 40, 255), outline=(*primary, 255), width=max(3, int(4 * s))
     )
-    # Parlayan göğüs reaktörü
     ld.ellipse([cx - int(26 * s), cy + int(14 * s), cx + int(26 * s), cy + int(66 * s)], fill=(*secondary, 255), outline=(255, 255, 255, 230), width=max(2, int(3 * s)))
     ld.ellipse([cx - int(12 * s), cy + int(28 * s), cx + int(12 * s), cy + int(52 * s)], fill=(255, 255, 255, 255))
 
-    # Kask / Kafa
     ld.rounded_rectangle(
         [cx - int(76 * s), cy - int(130 * s), cx + int(76 * s), cy - int(16 * s)],
         radius=int(36 * s), fill=(18, 22, 34, 255), outline=(*primary, 255), width=max(3, int(5 * s))
     )
-    # Parlak neon vizör bandı
     ld.rounded_rectangle(
         [cx - int(58 * s), cy - int(96 * s), cx + int(58 * s), cy - int(48 * s)],
         radius=int(18 * s), fill=(10, 14, 24, 255), outline=(*secondary, 240), width=max(2, int(3 * s))
     )
-    # LED gözler
     for ex in (cx - int(28 * s), cx + int(28 * s)):
         ld.ellipse([ex - int(16 * s), cy - int(84 * s), ex + int(16 * s), cy - int(58 * s)], fill=(*secondary, 255))
         ld.ellipse([ex - int(6 * s), cy - int(78 * s), ex + int(6 * s), cy - int(66 * s)], fill=(255, 255, 255, 255))
 
-    # Çift siber anten
     for side in (-1, 1):
         ax = cx + int(42 * s * side)
         ld.line([(ax, cy - int(128 * s)), (ax + int(10 * s * side), cy - int(168 * s))], fill=(*primary, 240), width=max(3, int(4 * s)))
         ld.ellipse([ax + int(10 * s * side) - int(10 * s), cy - int(178 * s), ax + int(10 * s * side) + int(10 * s), cy - int(158 * s)], fill=(*secondary, 255))
 
-    # Ayaklar
     for fx in (cx - int(34 * s), cx + int(34 * s)):
         ld.rounded_rectangle(
             [fx - int(20 * s), cy + int(86 * s), fx + int(20 * s), cy + int(116 * s)],
@@ -699,7 +658,6 @@ def build_cover_and_story(content_mode: str, item: dict, palette: dict, post_num
     draw_footer_handle(d, palette, y=1580)
     canvas.convert("RGB").save(COVER_PATH, "JPEG", quality=95)
 
-    # Story görseli + MP4
     story = canvas.copy()
     sd = ImageDraw.Draw(story)
     sd.rounded_rectangle([175, 135, W - 175, 235], radius=24, fill=palette["accent"])
@@ -718,8 +676,10 @@ def build_cover_and_story(content_mode: str, item: dict, palette: dict, post_num
             "-vf", "scale=1080:1920,fps=30,format=yuv420p",
             "-c:v", "libx264", "-profile:v", "high", "-level:v", "4.0",
             "-crf", "23", "-preset", "fast",
-            "-c:a", "aac", "-b:a", "128k", "-shortest",
-            "-movflags", "+faststart",
+            "-maxrate", "6000k", "-bufsize", "12000k",
+            "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
+            "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+            "-shortest", "-movflags", "+faststart",
             STORY_MP4_PATH
         ],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
@@ -899,11 +859,13 @@ def build_reels_video(content_mode: str, item: dict, palette: dict, post_num: in
     subprocess.run(
         [
             "ffmpeg", "-y", "-i", raw_mp4,
-            "-vf", "scale=1080:1920,fps=30,format=yuv420p",
+            "-vf", "scale=1080:1920:flags=lanczos,fps=30,format=yuv420p",
             "-c:v", "libx264", "-profile:v", "high", "-level:v", "4.0",
-            "-crf", "21", "-preset", "medium",
+            "-crf", "22", "-preset", "medium",
+            "-maxrate", "6000k", "-bufsize", "12000k",
+            "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
             "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
-            "-movflags", "+faststart",
+            "-shortest", "-movflags", "+faststart",
             REELS_PATH
         ],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
@@ -935,7 +897,7 @@ def build_caption(content_mode: str, item: dict, post_num: int) -> str:
 
 
 # =========================================================
-# INSTAGRAM GRAPH API (RESUMABLE UPLOAD)
+# INSTAGRAM GRAPH API (RESUMABLE UPLOAD + 3 DENEMELİ RETRY)
 # =========================================================
 def ig_wait_ready(creation_id: str, max_wait: int = 180) -> bool:
     url = f"https://graph.facebook.com/{IG_GRAPH_VERSION}/{creation_id}"
@@ -963,35 +925,54 @@ def ig_resumable_upload(local_path: str, media_type: str, caption: str = "") -> 
         payload["share_to_feed"] = "true"
         payload["thumb_offset"] = "0"
 
-    res = requests.post(create_url, data=payload, timeout=45)
-    if not res.ok:
-        raise RuntimeError(f"IG API konteyner hatası ({media_type}): {res.text}")
-    j = res.json()
-    cid = j["id"]
-    uri = j.get("uri", f"https://rupload.facebook.com/ig-api-upload/{IG_GRAPH_VERSION}/{cid}")
+    last_err = ""
+    for attempt in range(1, 4):
+        res = requests.post(create_url, data=payload, timeout=45)
+        if not res.ok:
+            last_err = f"konteyner hatası: {res.text}"
+            time.sleep(3 * attempt)
+            continue
 
-    with open(local_path, "rb") as f:
-        data = f.read()
-    up = requests.post(
-        uri,
-        headers={"Authorization": f"OAuth {IG_ACCESS_TOKEN}", "offset": "0", "file_size": str(size)},
-        data=data,
-        timeout=180,
-    )
-    if not up.ok:
-        raise RuntimeError(f"IG API dosya yükleme hatası ({media_type}): {up.text}")
+        j = res.json()
+        cid = j["id"]
+        uri = j.get("uri", f"https://rupload.facebook.com/ig-api-upload/{IG_GRAPH_VERSION}/{cid}")
 
-    if not ig_wait_ready(cid):
-        raise RuntimeError(f"IG konteyner hazır olmadı ({media_type}): {cid}")
+        with open(local_path, "rb") as f:
+            data = f.read()
 
-    pub = requests.post(
-        f"https://graph.facebook.com/{IG_GRAPH_VERSION}/{IG_USER_ID}/media_publish",
-        data={"creation_id": cid, "access_token": IG_ACCESS_TOKEN},
-        timeout=45,
-    )
-    if not pub.ok:
-        raise RuntimeError(f"IG API yayınlama hatası ({media_type}): {pub.text}")
-    return pub.json().get("id", "")
+        up = requests.post(
+            uri,
+            headers={
+                "Authorization": f"OAuth {IG_ACCESS_TOKEN}",
+                "offset": "0",
+                "file_size": str(size),
+                "Content-Type": "application/octet-stream",
+            },
+            data=data,
+            timeout=180,
+        )
+        if not up.ok:
+            last_err = f"dosya yükleme hatası (Deneme {attempt}): {up.text}"
+            print(last_err)
+            time.sleep(4 * attempt)
+            continue
+
+        if not ig_wait_ready(cid):
+            last_err = f"konteyner hazır olmadı ({cid})"
+            time.sleep(3 * attempt)
+            continue
+
+        pub = requests.post(
+            f"https://graph.facebook.com/{IG_GRAPH_VERSION}/{IG_USER_ID}/media_publish",
+            data={"creation_id": cid, "access_token": IG_ACCESS_TOKEN},
+            timeout=45,
+        )
+        if pub.ok:
+            return pub.json().get("id", "")
+        last_err = f"yayınlama hatası: {pub.text}"
+        time.sleep(3 * attempt)
+
+    raise RuntimeError(f"IG API yükleme başarısız ({media_type}): {last_err}")
 
 
 def notify_telegram(msg: str):
