@@ -1,9 +1,10 @@
 {
-  "episode": 3,
+  "episode": 4,
   "used_topics": [
     "geceyarisi-etik-ikilemi",
     "karanlik-psikoloji-ve-manipulasyon",
-    "terfi-ve-arkadaslik-ikilemi"
+    "terfi-ve-arkadaslik-ikilemi",
+    "gece-kasa-hirsizligi-yalan-analizi"
   ],
   "history": [
     {
@@ -26,6 +27,13 @@
       "topic_key": "terfi-ve-arkadaslik-ikilemi",
       "ig_media_id": "18142174135732795",
       "published_at": "2026-12-21T00:22:18.942042+03:00"
+    },
+    {
+      "episode": 4,
+      "mode": "REELS",
+      "topic_key": "gece-kasa-hirsizligi-yalan-analizi",
+      "ig_media_id": "17879186889639563",
+      "published_at": "2026-12-21T21:28:26.876620+03:00"
     }
   ]
 }
