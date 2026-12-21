@@ -1,114 +1,111 @@
-name: ZihinDosyasi Otonom Yayin
+name: Zihin Dosyasi Autopost
 
 on:
   schedule:
-    # UTC saatleri (Turkiye kalici olarak UTC+3)
-    # 07:15 UTC = 10:15 TRT (Sabah Story)
-    # 16:30 UTC = 19:30 TRT (Carousel veya Reels)
-    # 19:15 UTC = 22:15 TRT (Gece Story)
-    - cron: '15 7,19 * * *'
-    - cron: '30 16 * * *'
+    # 12:30 TR (UTC+3) -> Bulmaca
+    - cron: '30 9 * * *'
+    # 18:30 TR (UTC+3) -> Araba / Karakter Yakalama Oyunu
+    - cron: '30 15 * * *'
+    # 21:30 TR (UTC+3) -> Psikoloji & Gizem
+    - cron: '30 18 * * *'
+
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: 'Test modu (true = yayinlamadan uret ve Artifact olarak yukle)'
-        required: false
-        default: 'true'
-        type: choice
-        options:
-          - 'true'
-          - 'false'
       mode:
-        description: 'Icerik formati'
+        description: 'Yayın konusu'
         required: false
         default: 'auto'
         type: choice
         options:
-          - 'auto'
-          - 'REELS'
-          - 'CAROUSEL'
-          - 'STORY'
+          - auto
+          - puzzle
+          - catch
+          - mystery
+      dry_run:
+        description: 'Test modu (true = Instagrama atma)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
 
 permissions:
   contents: write
 
 concurrency:
-  group: zihin-dosyasi-bot
+  group: zihin-dosyasi-autopost
   cancel-in-progress: false
 
 jobs:
-  run-pipeline:
+  run:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    env:
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_GRAPH_VERSION: ${{ secrets.IG_GRAPH_VERSION }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+
     steps:
-      - name: Repo indir
+      - name: Repoyu Çek
         uses: actions/checkout@v4
         with:
-          ref: main
+          fetch-depth: 1
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: FFmpeg ve Turkce font kur
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
-
-      - name: Python 3.11 kur
+      - name: Python 3.11 Kur
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
 
-      - name: Bagimliliklari yukle
-        run: pip install -r requirements.txt
-
-      - name: Icerigi uret (Gemini + TTS + Render)
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
-          MODE_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.mode || 'auto' }}
-        run: python bot.py --stage generate --mode "$MODE_INPUT"
-
-      - name: Test ciktisini Artifact olarak yukle (DRY_RUN)
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: zihindosyasi-onizleme
-          path: output/
-
-      - name: Uretilen medyayi GitHub'a push et
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'false'
+      - name: Sistem Paketleri (FFmpeg ve Türkçe Fontlar) Kur
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output/
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: generate media [skip ci]"
-            git pull --rebase origin main
-            git push origin main
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-montserrat
+
+      - name: Python Kütüphanelerini Kur
+        run: |
+          python -m pip install --upgrade pip -q
+          pip install -q -r requirements.txt
+
+      - name: Video & Story Hazırla ve Yayınla
+        run: |
+          EVENT="${{ github.event_name }}"
+          CRON="${{ github.event.schedule }}"
+          MODE="${{ github.event.inputs.mode || 'auto' }}"
+
+          if [ "$EVENT" = "schedule" ]; then
+            if [ "$CRON" = "30 9 * * *" ]; then
+              MODE="puzzle"
+            elif [ "$CRON" = "30 15 * * *" ]; then
+              MODE="catch"
+            elif [ "$CRON" = "30 18 * * *" ]; then
+              MODE="mystery"
+            fi
           fi
 
-      - name: Raw CDN yenilenmesini bekle
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'false'
-        run: sleep 15
+          echo ">>> Çalıştırılan mod: $MODE | DRY_RUN: $DRY_RUN"
+          python bot.py --stage prepare --mode "$MODE"
+          python bot.py --stage publish
 
-      - name: Instagram'a yayinla
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'false'
-        env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-          IG_GRAPH_VERSION: ${{ secrets.IG_GRAPH_VERSION }}
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-          REPO_SLUG: ${{ github.repository }}
-        run: python bot.py --stage publish
-
-      - name: state.json kaydet
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run == 'false'
+      - name: State Dosyasını Kaydet
+        if: always()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update state [skip ci]"
-            git pull --rebase origin main
-            git push origin main
+          git config user.name "zihin-dosyasi-bot"
+          git config user.email "bot@zihindosyasi.ai"
+          if [ -f "state.json" ]; then
+            git add state.json
+          fi
+          if git diff --cached --quiet; then
+            echo "Kaydedilecek yeni değişiklik yok."
+          else
+            git commit -m "chore: update state.json [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}" || true
+            git push origin "HEAD:${{ github.ref_name }}"
           fi
