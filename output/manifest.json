@@ -1,11 +1,10 @@
 {
-  "mode": "REELS",
-  "episode": 5,
-  "topic_key": "sabah-ofiste-kayip-zarf",
-  "core_story": "Sabah erken saatlerde kilitli müdür odasında masanın üzerinde kaybolan tapu zarfını içerideki üç kişiden hangisi aldı?",
-  "caption": "Sabah saat sekizde kilitli odadan buhar olup uçan zarfın sırrı çözülmeyi bekliyor. Masadaki o tek ipucu gerçeği ele veriyor. Sence hırsız kim?\n\n#kilitlioda #kayipzarf #sabahgizemleri #ofisvakasi #zihindosyasi",
-  "files": [
-    "latest.mp4"
-  ],
-  "generated_at": "2026-12-22T12:51:28.220260+03:00"
+  "episode": 6,
+  "game_type": "CATCH",
+  "variant": "robot",
+  "video_file": "reel_ep06_1797934541.mp4",
+  "cover_file": "cover_ep06_1797934541.jpg",
+  "solution_file": "solution_ep06_1797934541.jpg",
+  "caption": "⚡ KARAKTERİ tam çerçeveye oturduğunda ekranı durdurabiliyor musun?\n\nİlk seferde mi yakaladın, kaçıncı denemede oldu? Arkadaşına gönderip yarışın.\n\n#reflekstesti #nesneyiyakala #karakteriyakala #dikkatoyunu #gorseloyun #zihindosyasi",
+  "generated_at": "2026-12-22T13:15:41.311113+03:00"
 }
