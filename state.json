@@ -1,83 +1,9 @@
 {
-  "episode": 6,
-  "used_topics": [
-    "geceyarisi-etik-ikilemi",
-    "karanlik-psikoloji-ve-manipulasyon",
-    "terfi-ve-arkadaslik-ikilemi",
-    "gece-kasa-hirsizligi-yalan-analizi",
-    "HİPER ARACI PARK ET!",
-    "Gizli detayı 5 saniyede fark edebilir misin?",
-    "Bu sahnedeki sırrı çözmek için 5 saniyen var.",
-    "Hızlı okuma testi: İlk gördüğün 3 kelime ne?",
-    "5 saniyede farklı karakteri bulabilir misin?",
-    "sabah-ofiste-kayip-zarf"
-  ],
-  "history": [
-    {
-      "episode": 1,
-      "mode": "REELS",
-      "topic_key": "geceyarisi-etik-ikilemi",
-      "ig_media_id": "18152218072587679",
-      "published_at": "2026-12-20T23:51:56.593013+03:00"
-    },
-    {
-      "episode": 2,
-      "mode": "REELS",
-      "topic_key": "karanlik-psikoloji-ve-manipulasyon",
-      "ig_media_id": "18131310685904769",
-      "published_at": "2026-12-21T00:13:52.598420+03:00"
-    },
-    {
-      "episode": 3,
-      "mode": "REELS",
-      "topic_key": "terfi-ve-arkadaslik-ikilemi",
-      "ig_media_id": "18142174135732795",
-      "published_at": "2026-12-21T00:22:18.942042+03:00"
-    },
-    {
-      "episode": 4,
-      "mode": "REELS",
-      "topic_key": "gece-kasa-hirsizligi-yalan-analizi",
-      "ig_media_id": "17879186889639563",
-      "published_at": "2026-12-21T21:28:26.876620+03:00"
-    },
-    {
-      "episode": 3,
-      "category": "ZİHİN DOSYASI",
-      "hook": "Bu sahnedeki sırrı çözmek için 5 saniyen var.",
-      "solution": "İnsan beyni karanlık ve yüksek kontrastlı sahnelerde ilk önce en parlak noktaya kilitlenir. Bu yüzden asıl ipucu parlaklığın tam tersindeki koyu alanda saklanıyor."
-    },
-    {
-      "episode": 4,
-      "category": "MİNİ OYUN",
-      "hook": "Hızlı okuma testi: İlk gördüğün 3 kelime ne?",
-      "solution": "Eğlenceli gerçek: Çoğu insan hızlı düşünme oyunlarında o an en çok özlediği ya da en çok ihtiyacı olan şeyleri (örneğin tatil, uyku, para) söyler!"
-    },
-    {
-      "episode": 5,
-      "category": "FARKLIYI BUL",
-      "hook": "5 saniyede farklı karakteri bulabilir misin?",
-      "solution": "Farklı olan karakter 'W' idi! 3. satır, 4. sütunda saklanıyordu. Diğerlerinin tamamı 'M' karakteriydi."
-    },
-    {
-      "episode": 5,
-      "mode": "REELS",
-      "topic_key": "sabah-ofiste-kayip-zarf",
-      "ig_media_id": "17956935081053652",
-      "published_at": "2026-12-22T12:53:04.546759+03:00"
-    },
-    {
-      "episode": 6,
-      "game_type": "CATCH",
-      "variant": "robot",
-      "ig_media_id": "17972796240211186",
-      "solution_story_id": "18122261206817614",
-      "published_at": "2026-12-22T13:16:51.761214+03:00"
-    }
-  ],
-  "post_count": 5,
-  "last_mode": "catch",
-  "recent_games": [
-    "CATCH:robot"
-  ]
+  "episode": 4,
+  "query_idx": 0,
+  "used_video_ids": [],
+  "used_local_assets": [],
+  "recent_games": [],
+  "recent_variants": [],
+  "history": []
 }
