@@ -1,13 +1,17 @@
 {
-  "episode": 7,
-  "game_type": "SHELL",
-  "variant": "diamond",
-  "used_video_id": "199558",
+  "episode": 8,
+  "game_type": "DIFF",
+  "difficulty": "ISINMA",
+  "hide_answer": false,
+  "due_label": "14:30",
+  "variant": "star_diamond",
+  "used_video_id": "366916",
   "used_local_asset": "",
-  "next_query_idx": 2,
-  "video_file": "reel_ep07_1797935781.mp4",
-  "cover_file": "cover_ep07_1797935781.jpg",
-  "solution_file": "solution_ep07_1797935781.jpg",
-  "caption": "🎁 ELMAS hızla karışıyor! Gözünü kaybetmeden doğru kutuyu bulabilir misin?\n\n1 mi, 2 mi, 3 mü? Doğru bildiysen arkadaşına gönder, o da denesin.\n\n#kututakibi #takipoyunu #dikkatoyunu #refleks #gorseloyun #zihindosyasi",
-  "generated_at": "2026-12-22T13:36:21.735641+03:00"
+  "next_query_idx": 3,
+  "video_file": "reel_ep08_1797937367.mp4",
+  "cover_file": "cover_ep08_1797937367.jpg",
+  "solution_file": "solution_ep08_1797937367.jpg",
+  "first_comment": "3/3 yapanlar sadece kutu numaralarını yazsın (örn: 1-5-9)! Kaç tane buldun?",
+  "caption": "[ISINMA] 👀 Kart A ve Kart B arasında tam 3 gizli fark var! 10 saniyede 3/3 yapabilir misin?\n\nSadece kutu numaralarını yorumda bırak (örn: 1-5-9).\n⏱️ Çözüm kartı saat 14:30 gibi Story'de! Kaçırmamak için takip et.\n\n#farkibul #dikkatoyunu #gorselzeka #bulmaca #odaktesti #zihindosyasi",
+  "generated_at": "2026-12-22T14:02:47.102981+03:00"
 }
