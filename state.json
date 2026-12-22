@@ -1,15 +1,18 @@
 {
-  "episode": 6,
-  "query_idx": 1,
+  "episode": 7,
+  "query_idx": 2,
   "used_video_ids": [
-    "161917"
+    "161917",
+    "199558"
   ],
   "used_local_assets": [],
   "recent_games": [
-    "FIND_ODD"
+    "FIND_ODD",
+    "SHELL"
   ],
   "recent_variants": [
-    "FIND_ODD:crown"
+    "FIND_ODD:crown",
+    "SHELL:diamond"
   ],
   "history": [
     {
@@ -20,6 +23,15 @@
       "ig_media_id": "18068579822527046",
       "solution_story_id": "18132383324007813",
       "published_at": "2026-12-22T13:32:04.437424+03:00"
+    },
+    {
+      "episode": 7,
+      "game_type": "SHELL",
+      "variant": "diamond",
+      "video_id": "199558",
+      "ig_media_id": "18461702296193160",
+      "solution_story_id": "18093742391562827",
+      "published_at": "2026-12-22T13:38:13.838397+03:00"
     }
   ]
 }
