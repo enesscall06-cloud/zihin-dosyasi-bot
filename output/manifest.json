@@ -1,10 +1,13 @@
 {
   "episode": 6,
-  "game_type": "CATCH",
-  "variant": "robot",
-  "video_file": "reel_ep06_1797934541.mp4",
-  "cover_file": "cover_ep06_1797934541.jpg",
-  "solution_file": "solution_ep06_1797934541.jpg",
-  "caption": "⚡ KARAKTERİ tam çerçeveye oturduğunda ekranı durdurabiliyor musun?\n\nİlk seferde mi yakaladın, kaçıncı denemede oldu? Arkadaşına gönderip yarışın.\n\n#reflekstesti #nesneyiyakala #karakteriyakala #dikkatoyunu #gorseloyun #zihindosyasi",
-  "generated_at": "2026-12-22T13:15:41.311113+03:00"
+  "game_type": "FIND_ODD",
+  "variant": "crown",
+  "used_video_id": "161917",
+  "used_local_asset": "",
+  "next_query_idx": 1,
+  "video_file": "reel_ep06_1797935443.mp4",
+  "cover_file": "cover_ep06_1797935443.jpg",
+  "solution_file": "solution_ep06_1797935443.jpg",
+  "caption": "🔎 Bölüm #06 — Farklıyı Bul! 25 görselden sadece biri farklı, tacı 8 saniyede yakalayabilir misin?\n\nKaç saniyede fark ettin? Arkadaşına gönder, ondan hızlı mısın görelim.\n\n#farkliyibul #objeyibul #dikkattesti #gorselzeka #bulmaca #zihindosyasi",
+  "generated_at": "2026-12-22T13:30:43.695425+03:00"
 }
