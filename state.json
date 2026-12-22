@@ -1,9 +1,25 @@
 {
-  "episode": 5,
-  "query_idx": 0,
-  "used_video_ids": [],
+  "episode": 6,
+  "query_idx": 1,
+  "used_video_ids": [
+    "161917"
+  ],
   "used_local_assets": [],
-  "recent_games": [],
-  "recent_variants": [],
-  "history": []
+  "recent_games": [
+    "FIND_ODD"
+  ],
+  "recent_variants": [
+    "FIND_ODD:crown"
+  ],
+  "history": [
+    {
+      "episode": 6,
+      "game_type": "FIND_ODD",
+      "variant": "crown",
+      "video_id": "161917",
+      "ig_media_id": "18068579822527046",
+      "solution_story_id": "18132383324007813",
+      "published_at": "2026-12-22T13:32:04.437424+03:00"
+    }
+  ]
 }
