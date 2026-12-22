@@ -1,13 +1,13 @@
 {
-  "episode": 6,
-  "game_type": "FIND_ODD",
-  "variant": "crown",
-  "used_video_id": "161917",
+  "episode": 7,
+  "game_type": "SHELL",
+  "variant": "diamond",
+  "used_video_id": "199558",
   "used_local_asset": "",
-  "next_query_idx": 1,
-  "video_file": "reel_ep06_1797935443.mp4",
-  "cover_file": "cover_ep06_1797935443.jpg",
-  "solution_file": "solution_ep06_1797935443.jpg",
-  "caption": "🔎 Bölüm #06 — Farklıyı Bul! 25 görselden sadece biri farklı, tacı 8 saniyede yakalayabilir misin?\n\nKaç saniyede fark ettin? Arkadaşına gönder, ondan hızlı mısın görelim.\n\n#farkliyibul #objeyibul #dikkattesti #gorselzeka #bulmaca #zihindosyasi",
-  "generated_at": "2026-12-22T13:30:43.695425+03:00"
+  "next_query_idx": 2,
+  "video_file": "reel_ep07_1797935781.mp4",
+  "cover_file": "cover_ep07_1797935781.jpg",
+  "solution_file": "solution_ep07_1797935781.jpg",
+  "caption": "🎁 ELMAS hızla karışıyor! Gözünü kaybetmeden doğru kutuyu bulabilir misin?\n\n1 mi, 2 mi, 3 mü? Doğru bildiysen arkadaşına gönder, o da denesin.\n\n#kututakibi #takipoyunu #dikkatoyunu #refleks #gorseloyun #zihindosyasi",
+  "generated_at": "2026-12-22T13:36:21.735641+03:00"
 }
