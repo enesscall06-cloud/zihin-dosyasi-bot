@@ -17,17 +17,17 @@ on:
           - "false"
           - "true"
       mode:
-        description: "Oyun türü (auto = saate göre otomatik)"
+        description: "Oyun türü (auto = bölüm sırası ve saate göre)"
         required: false
         default: "auto"
         type: choice
         options:
           - "auto"
-          - "CATCH"
-          - "FIND_ODD"
-          - "DIFF"
-          - "SHELL"
-          - "COUNT"
+          - "FARKLIYI_BUL"
+          - "NESNEYI_YAKALA"
+          - "FARKI_BUL"
+          - "KUTU_TAKIBI"
+          - "HIZLI_SAYIM"
 
 permissions:
   contents: write
@@ -63,6 +63,7 @@ jobs:
       - name: Oyun videosu, kapak ve çözüm Story üret
         env:
           IG_HANDLE: "zihindosyasi.ai"
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           RUN_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
         run: |
           echo ">>> Çalıştırılan oyun modu: $RUN_MODE"
