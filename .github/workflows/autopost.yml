@@ -2,14 +2,14 @@ name: Zihin Dosyasi Autopost
 
 on:
   schedule:
-    # Türkiye saatiyle (UTC+3) günde 3 paylaşım: 12:30, 18:30, 21:30
+    # Türkiye saatiyle (UTC+3) günde 3 oyun: 12:30, 18:30, 21:30
     - cron: "30 9 * * *"
     - cron: "30 15 * * *"
     - cron: "30 18 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Test modu (true = yayınlamaz, sadece önizleme üretir)"
+        description: "Test modu (true = yayınlamaz, önizleme üretir)"
         required: false
         default: "false"
         type: choice
@@ -17,15 +17,17 @@ on:
           - "false"
           - "true"
       mode:
-        description: "Çalıştırılacak mod"
+        description: "Oyun türü (auto = saate göre otomatik)"
         required: false
         default: "auto"
         type: choice
         options:
           - "auto"
-          - "REELS"
-          - "CAROUSEL"
-          - "STORY"
+          - "CATCH"
+          - "FIND_ODD"
+          - "DIFF"
+          - "SHELL"
+          - "COUNT"
 
 permissions:
   contents: write
@@ -37,7 +39,7 @@ concurrency:
 jobs:
   autopost:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
       - name: Depoyu indir
@@ -58,16 +60,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: İçeriği üret
+      - name: Oyun videosu, kapak ve çözüm Story üret
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           IG_HANDLE: "zihindosyasi.ai"
           RUN_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
         run: |
-          echo ">>> Üretilecek mod: $RUN_MODE"
-          python bot.py --stage generate --mode "$RUN_MODE"
+          echo ">>> Çalıştırılan oyun modu: $RUN_MODE"
+          python bot.py --stage prepare --mode "$RUN_MODE"
 
-      - name: Önizleme artifact yükle (yalnızca dry_run)
+      - name: Önizleme dosyalarını yükle (dry_run)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true' }}
         uses: actions/upload-artifact@v4
         with:
@@ -80,11 +81,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A output
-          git diff --cached --quiet || git commit -m "chore: update output media [skip ci]"
+          git add -f -A output
+          git diff --cached --quiet || git commit -m "chore: update output game media [skip ci]"
           git push
 
-      - name: Instagram'da yayınla
+      - name: Instagram'a Reels + Çözüm Story yayınla
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != 'true' }}
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -94,6 +95,7 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           REPO_SLUG: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: python bot.py --stage publish
 
       - name: state.json güncellemesini kaydet
