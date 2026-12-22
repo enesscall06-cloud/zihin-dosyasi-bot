@@ -1,24 +1,27 @@
 {
-  "episode": 9,
-  "query_idx": 4,
+  "episode": 10,
+  "query_idx": 5,
   "used_video_ids": [
     "161917",
     "199558",
     "366916",
-    "209790"
+    "209790",
+    "76683"
   ],
   "used_local_assets": [],
   "recent_games": [
     "FIND_ODD",
     "SHELL",
     "DIFF",
-    "SHELL"
+    "SHELL",
+    "COUNT"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
     "SHELL:diamond",
     "DIFF:star_diamond",
-    "SHELL:crown"
+    "SHELL:crown",
+    "COUNT:car_TURKUAZ"
   ],
   "history": [
     {
@@ -60,7 +63,25 @@
       "first_comment_id": null,
       "solution_story_id": "18124911775980096",
       "published_at": "2026-12-22T19:20:25.798001+03:00"
+    },
+    {
+      "episode": 10,
+      "game_type": "COUNT",
+      "difficulty": "ZOR · BOSS",
+      "variant": "car_TURKUAZ",
+      "video_id": "76683",
+      "ig_media_id": "17960662689314012",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-22T22:28:07.842443+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 10,
+    "file": "solution_ep10_1797967630.jpg",
+    "game_type": "COUNT",
+    "due_label": "23:30",
+    "reel_id": "17960662689314012",
+    "queued_at": "2026-12-22T22:28:07.842417+03:00"
+  }
 }
