@@ -1,5 +1,5 @@
 {
-  "episode": 5,
+  "episode": 6,
   "used_topics": [
     "geceyarisi-etik-ikilemi",
     "karanlik-psikoloji-ve-manipulasyon",
@@ -65,8 +65,19 @@
       "topic_key": "sabah-ofiste-kayip-zarf",
       "ig_media_id": "17956935081053652",
       "published_at": "2026-12-22T12:53:04.546759+03:00"
+    },
+    {
+      "episode": 6,
+      "game_type": "CATCH",
+      "variant": "robot",
+      "ig_media_id": "17972796240211186",
+      "solution_story_id": "18122261206817614",
+      "published_at": "2026-12-22T13:16:51.761214+03:00"
     }
   ],
   "post_count": 5,
-  "last_mode": "catch"
+  "last_mode": "catch",
+  "recent_games": [
+    "CATCH:robot"
+  ]
 }
