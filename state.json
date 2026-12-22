@@ -44,16 +44,9 @@
       "video_id": "366916",
       "ig_media_id": "18152505406581054",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18138185066494433",
       "published_at": "2026-12-22T14:04:24.626470+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 8,
-    "file": "solution_ep08_1797937367.jpg",
-    "game_type": "DIFF",
-    "due_label": "14:30",
-    "reel_id": "18152505406581054",
-    "queued_at": "2026-12-22T14:04:24.626443+03:00"
-  }
+  "pending_solution": null
 }
