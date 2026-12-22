@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Test modu (true = yayınlamaz, sadece video üretir)"
+        description: "Test modu (true = yayınlamaz, sadece önizleme üretir)"
         required: false
         default: "false"
         type: choice
@@ -19,18 +19,25 @@ on:
       mode:
         description: "Çalıştırılacak mod"
         required: false
-        default: "luxury"
+        default: "auto"
         type: choice
         options:
-          - "luxury"
+          - "auto"
+          - "REELS"
+          - "CAROUSEL"
+          - "STORY"
 
 permissions:
   contents: write
 
+concurrency:
+  group: zihindosyasi-autopost
+  cancel-in-progress: false
+
 jobs:
   autopost:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Depoyu indir
@@ -51,21 +58,43 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Video hazırla ve Instagram'da yayınla
+      - name: İçeriği üret
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IG_HANDLE: "zihindosyasi.ai"
+          RUN_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
+        run: |
+          echo ">>> Üretilecek mod: $RUN_MODE"
+          python bot.py --stage generate --mode "$RUN_MODE"
+
+      - name: Önizleme artifact yükle (yalnızca dry_run)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: zihindosyasi-onizleme
+          path: output/
+          retention-days: 3
+
+      - name: Medya dosyalarını depoya gönder
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A output
+          git diff --cached --quiet || git commit -m "chore: update output media [skip ci]"
+          git push
+
+      - name: Instagram'da yayınla
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != 'true' }}
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_GRAPH_VERSION: ${{ secrets.IG_GRAPH_VERSION }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          IG_HANDLE: "zihindosyasi.ai"
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
-        run: |
-          MODE="${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'luxury' }}"
-          echo ">>> Çalıştırılan mod: $MODE | DRY_RUN: $DRY_RUN"
-          python bot.py --stage prepare --mode "$MODE"
-          python bot.py --stage publish
+          REPO_SLUG: ${{ github.repository }}
+        run: python bot.py --stage publish
 
       - name: state.json güncellemesini kaydet
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != 'true' }}
@@ -74,4 +103,4 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add state.json || true
           git diff --cached --quiet || git commit -m "chore: update state.json [skip ci]"
-          git push || true
+          git push
