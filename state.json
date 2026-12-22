@@ -1,21 +1,24 @@
 {
-  "episode": 8,
-  "query_idx": 3,
+  "episode": 9,
+  "query_idx": 4,
   "used_video_ids": [
     "161917",
     "199558",
-    "366916"
+    "366916",
+    "209790"
   ],
   "used_local_assets": [],
   "recent_games": [
     "FIND_ODD",
     "SHELL",
-    "DIFF"
+    "DIFF",
+    "SHELL"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
     "SHELL:diamond",
-    "DIFF:star_diamond"
+    "DIFF:star_diamond",
+    "SHELL:crown"
   ],
   "history": [
     {
@@ -46,7 +49,25 @@
       "first_comment_id": null,
       "solution_story_id": "18138185066494433",
       "published_at": "2026-12-22T14:04:24.626470+03:00"
+    },
+    {
+      "episode": 9,
+      "game_type": "SHELL",
+      "difficulty": "ORTA",
+      "variant": "crown",
+      "video_id": "209790",
+      "ig_media_id": "17922424905518030",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-22T19:20:25.798001+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 9,
+    "file": "solution_ep09_1797956361.jpg",
+    "game_type": "SHELL",
+    "due_label": "20:30",
+    "reel_id": "17922424905518030",
+    "queued_at": "2026-12-22T19:20:25.797976+03:00"
+  }
 }
