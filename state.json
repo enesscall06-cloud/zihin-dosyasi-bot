@@ -58,16 +58,9 @@
       "video_id": "209790",
       "ig_media_id": "17922424905518030",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18124911775980096",
       "published_at": "2026-12-22T19:20:25.798001+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 9,
-    "file": "solution_ep09_1797956361.jpg",
-    "game_type": "SHELL",
-    "due_label": "20:30",
-    "reel_id": "17922424905518030",
-    "queued_at": "2026-12-22T19:20:25.797976+03:00"
-  }
+  "pending_solution": null
 }
