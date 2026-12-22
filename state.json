@@ -1,18 +1,21 @@
 {
-  "episode": 7,
-  "query_idx": 2,
+  "episode": 8,
+  "query_idx": 3,
   "used_video_ids": [
     "161917",
-    "199558"
+    "199558",
+    "366916"
   ],
   "used_local_assets": [],
   "recent_games": [
     "FIND_ODD",
-    "SHELL"
+    "SHELL",
+    "DIFF"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
-    "SHELL:diamond"
+    "SHELL:diamond",
+    "DIFF:star_diamond"
   ],
   "history": [
     {
@@ -32,6 +35,25 @@
       "ig_media_id": "18461702296193160",
       "solution_story_id": "18093742391562827",
       "published_at": "2026-12-22T13:38:13.838397+03:00"
+    },
+    {
+      "episode": 8,
+      "game_type": "DIFF",
+      "difficulty": "ISINMA",
+      "variant": "star_diamond",
+      "video_id": "366916",
+      "ig_media_id": "18152505406581054",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-22T14:04:24.626470+03:00"
     }
-  ]
+  ],
+  "pending_solution": {
+    "episode": 8,
+    "file": "solution_ep08_1797937367.jpg",
+    "game_type": "DIFF",
+    "due_label": "14:30",
+    "reel_id": "18152505406581054",
+    "queued_at": "2026-12-22T14:04:24.626443+03:00"
+  }
 }
