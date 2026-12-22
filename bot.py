@@ -142,7 +142,7 @@ def _rgba(col: tuple, alpha: int = 255) -> tuple[int, int, int, int]:
 
 def load_state() -> dict:
     defaults = {
-        "episode": 4,
+        "episode": 5,
         "query_idx": 0,
         "used_video_ids": [],
         "used_local_assets": [],
@@ -1710,6 +1710,9 @@ def pick_game_type(requested: str, now_trt: datetime, episode: int, recent_games
     req = tr_upper((requested or "auto").strip())
     if req in MODE_ALIASES:
         return MODE_ALIASES[req]
+    # Bölüm 6'dan itibaren 5 oyun sırayla döner, aynı oyun üst üste gelmez
+    order = ["FIND_ODD", "CATCH", "DIFF", "SHELL", "COUNT"]
+    return order[(episode - 6) % len(order)]
     # Bölüm 5 doğrudan FARKLIYI BUL ile başlar
     if episode == 5:
         return "FIND_ODD"
