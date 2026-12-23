@@ -1,13 +1,14 @@
 {
-  "episode": 11,
-  "query_idx": 6,
+  "episode": 12,
+  "query_idx": 7,
   "used_video_ids": [
     "161917",
     "199558",
     "366916",
     "209790",
     "76683",
-    "186372"
+    "186372",
+    "150957"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -16,7 +17,8 @@
     "DIFF",
     "SHELL",
     "COUNT",
-    "FIND_ODD"
+    "FIND_ODD",
+    "CATCH"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -24,7 +26,8 @@
     "DIFF:star_diamond",
     "SHELL:crown",
     "COUNT:car_TURKUAZ",
-    "FIND_ODD:car"
+    "FIND_ODD:car",
+    "CATCH:crown"
   ],
   "history": [
     {
@@ -88,7 +91,25 @@
       "first_comment_id": null,
       "solution_story_id": "17981108096939208",
       "published_at": "2026-12-23T13:18:13.450140+03:00"
+    },
+    {
+      "episode": 12,
+      "game_type": "CATCH",
+      "difficulty": "ORTA",
+      "variant": "crown",
+      "video_id": "150957",
+      "ig_media_id": "18133504619477625",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-23T19:19:40.667774+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 12,
+    "file": "solution_ep12_1798042723.jpg",
+    "game_type": "CATCH",
+    "due_label": "20:30",
+    "reel_id": "18133504619477625",
+    "queued_at": "2026-12-23T19:19:40.667748+03:00"
+  }
 }
