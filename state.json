@@ -114,16 +114,9 @@
       "video_id": "107313",
       "ig_media_id": "18032704277701377",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18125053153766495",
       "published_at": "2026-12-23T22:25:07.286360+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 13,
-    "file": "solution_ep13_1798053850.jpg",
-    "game_type": "DIFF",
-    "due_label": "23:30",
-    "reel_id": "18032704277701377",
-    "queued_at": "2026-12-23T22:25:07.286335+03:00"
-  }
+  "pending_solution": null
 }
