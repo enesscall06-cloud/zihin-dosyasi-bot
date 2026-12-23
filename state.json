@@ -86,16 +86,9 @@
       "video_id": "186372",
       "ig_media_id": "18083143904422436",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "17981108096939208",
       "published_at": "2026-12-23T13:18:13.450140+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 11,
-    "file": "solution_ep11_1798021033.jpg",
-    "game_type": "FIND_ODD",
-    "due_label": "14:30",
-    "reel_id": "18083143904422436",
-    "queued_at": "2026-12-23T13:18:13.450113+03:00"
-  }
+  "pending_solution": null
 }
