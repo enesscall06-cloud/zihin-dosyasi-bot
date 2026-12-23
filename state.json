@@ -1,12 +1,13 @@
 {
-  "episode": 10,
-  "query_idx": 5,
+  "episode": 11,
+  "query_idx": 6,
   "used_video_ids": [
     "161917",
     "199558",
     "366916",
     "209790",
-    "76683"
+    "76683",
+    "186372"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -14,14 +15,16 @@
     "SHELL",
     "DIFF",
     "SHELL",
-    "COUNT"
+    "COUNT",
+    "FIND_ODD"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
     "SHELL:diamond",
     "DIFF:star_diamond",
     "SHELL:crown",
-    "COUNT:car_TURKUAZ"
+    "COUNT:car_TURKUAZ",
+    "FIND_ODD:car"
   ],
   "history": [
     {
@@ -74,7 +77,25 @@
       "first_comment_id": null,
       "solution_story_id": "18363690352221123",
       "published_at": "2026-12-22T22:28:07.842443+03:00"
+    },
+    {
+      "episode": 11,
+      "game_type": "FIND_ODD",
+      "difficulty": "ISINMA",
+      "variant": "car",
+      "video_id": "186372",
+      "ig_media_id": "18083143904422436",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-23T13:18:13.450140+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 11,
+    "file": "solution_ep11_1798021033.jpg",
+    "game_type": "FIND_ODD",
+    "due_label": "14:30",
+    "reel_id": "18083143904422436",
+    "queued_at": "2026-12-23T13:18:13.450113+03:00"
+  }
 }
