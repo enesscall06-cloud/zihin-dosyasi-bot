@@ -1,6 +1,6 @@
 {
-  "episode": 16,
-  "query_idx": 3,
+  "episode": 17,
+  "query_idx": 4,
   "used_video_ids": [
     "161917",
     "199558",
@@ -12,7 +12,8 @@
     "107313",
     "107303",
     "17431",
-    "309857"
+    "309857",
+    "236711"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -26,7 +27,8 @@
     "DIFF",
     "SHELL",
     "COUNT",
-    "FIND_ODD"
+    "FIND_ODD",
+    "CATCH"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -39,7 +41,8 @@
     "DIFF:robot_crown",
     "SHELL:diamond",
     "COUNT:rocket_SARI",
-    "FIND_ODD:padlock"
+    "FIND_ODD:padlock",
+    "CATCH:rocket"
   ],
   "history": [
     {
@@ -156,16 +159,27 @@
       "video_id": "309857",
       "ig_media_id": "18114650741240443",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18002587292834705",
       "published_at": "2026-12-24T22:19:52.713699+03:00"
+    },
+    {
+      "episode": 17,
+      "game_type": "CATCH",
+      "difficulty": "ISINMA",
+      "variant": "rocket",
+      "video_id": "236711",
+      "ig_media_id": "18124430950945365",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-25T00:01:59.581994+03:00"
     }
   ],
   "pending_solution": {
-    "episode": 16,
-    "file": "solution_ep16_1798139935.jpg",
-    "game_type": "FIND_ODD",
-    "due_label": "23:30",
-    "reel_id": "18114650741240443",
-    "queued_at": "2026-12-24T22:19:52.713669+03:00"
+    "episode": 17,
+    "file": "solution_ep17_1798146046.jpg",
+    "game_type": "CATCH",
+    "due_label": "14:30",
+    "reel_id": "18124430950945365",
+    "queued_at": "2026-12-25T00:01:59.581963+03:00"
   }
 }
