@@ -1,6 +1,6 @@
 {
-  "episode": 15,
-  "query_idx": 2,
+  "episode": 16,
+  "query_idx": 3,
   "used_video_ids": [
     "161917",
     "199558",
@@ -11,7 +11,8 @@
     "150957",
     "107313",
     "107303",
-    "17431"
+    "17431",
+    "309857"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -24,7 +25,8 @@
     "CATCH",
     "DIFF",
     "SHELL",
-    "COUNT"
+    "COUNT",
+    "FIND_ODD"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -36,7 +38,8 @@
     "CATCH:crown",
     "DIFF:robot_crown",
     "SHELL:diamond",
-    "COUNT:rocket_SARI"
+    "COUNT:rocket_SARI",
+    "FIND_ODD:padlock"
   ],
   "history": [
     {
@@ -144,7 +147,25 @@
       "first_comment_id": null,
       "solution_story_id": "18097209452218326",
       "published_at": "2026-12-24T19:17:27.550786+03:00"
+    },
+    {
+      "episode": 16,
+      "game_type": "FIND_ODD",
+      "difficulty": "ZOR · BOSS",
+      "variant": "padlock",
+      "video_id": "309857",
+      "ig_media_id": "18114650741240443",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-24T22:19:52.713699+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 16,
+    "file": "solution_ep16_1798139935.jpg",
+    "game_type": "FIND_ODD",
+    "due_label": "23:30",
+    "reel_id": "18114650741240443",
+    "queued_at": "2026-12-24T22:19:52.713669+03:00"
+  }
 }
