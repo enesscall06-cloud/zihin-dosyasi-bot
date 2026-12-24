@@ -1425,7 +1425,7 @@ def build_game_detective(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Pat
             sd = ImageDraw.Draw(stamp_bg)
             sd.rounded_rectangle([6, 6, 474, 104], radius=16, outline=(200, 28, 42, 235), width=8)
             draw_centered_text(sd, stamp_txt, y_center=55, x_center=240, font_size=48, font_kind="display", fill=(200, 28, 42, 235))
-            rot = stamp_bg.rotate(12, expand=True, resample=RESAMPLE_LANCZOS)
+            rot = stamp_bg.rotate(12, expand=True, resample=Image.Resampling.BICUBIC)
             paste_center(fr, rot, 795, 385)
         if prog is not None:
             bx1, bx2, by = 94, W - 94, 1480
