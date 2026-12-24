@@ -1,6 +1,6 @@
 {
-  "episode": 13,
-  "query_idx": 0,
+  "episode": 14,
+  "query_idx": 1,
   "used_video_ids": [
     "161917",
     "199558",
@@ -9,7 +9,8 @@
     "76683",
     "186372",
     "150957",
-    "107313"
+    "107313",
+    "107303"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -20,7 +21,8 @@
     "COUNT",
     "FIND_ODD",
     "CATCH",
-    "DIFF"
+    "DIFF",
+    "SHELL"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -30,7 +32,8 @@
     "COUNT:car_TURKUAZ",
     "FIND_ODD:car",
     "CATCH:crown",
-    "DIFF:robot_crown"
+    "DIFF:robot_crown",
+    "SHELL:diamond"
   ],
   "history": [
     {
@@ -116,7 +119,25 @@
       "first_comment_id": null,
       "solution_story_id": "18125053153766495",
       "published_at": "2026-12-23T22:25:07.286360+03:00"
+    },
+    {
+      "episode": 14,
+      "game_type": "SHELL",
+      "difficulty": "ISINMA",
+      "variant": "diamond",
+      "video_id": "107303",
+      "ig_media_id": "18142376959642666",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-24T13:17:28.765726+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 14,
+    "file": "solution_ep14_1798107352.jpg",
+    "game_type": "SHELL",
+    "due_label": "14:30",
+    "reel_id": "18142376959642666",
+    "queued_at": "2026-12-24T13:17:28.765699+03:00"
+  }
 }
