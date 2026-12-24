@@ -110,6 +110,155 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: bot.py uyumluluk yamalarını uygula (rotate / theme)
+        if: ${{ env.RUN_TASK != 'story' }}
+        run: |
+          python - <<'PY'
+          import ast
+          import re
+          from pathlib import Path
+
+          p = Path("bot.py")
+          src = p.read_text(encoding="utf-8")
+          orig = src
+
+          # 1) RESAMPLE_BICUBIC tanımını ekle
+          if not re.search(r"^RESAMPLE_BICUBIC\s*=", src, flags=re.MULTILINE):
+              m_def = re.search(r"^RESAMPLE_LANCZOS\s*=.*$", src, flags=re.MULTILINE)
+              if not m_def:
+                  m_def = re.search(r"^from PIL import .*$", src, flags=re.MULTILINE)
+              if m_def:
+                  at = m_def.end()
+                  src = src[:at] + '\nRESAMPLE_BICUBIC = getattr(getattr(Image, "Resampling", Image), "BICUBIC")' + src[at:]
+                  print("[PATCH] RESAMPLE_BICUBIC tanımı eklendi")
+
+          # 2) .rotate(...) ve .transform(...) içindeki LANCZOS kullanımını BICUBIC yap
+          pat = re.compile(r"\.(rotate|transform)\(")
+          pos = 0
+          chunks = []
+          changed_rot = 0
+          while True:
+              m = pat.search(src, pos)
+              if not m:
+                  chunks.append(src[pos:])
+                  break
+              line_start = src.rfind("\n", 0, m.start()) + 1
+              if src[line_start:m.start()].lstrip().startswith("#"):
+                  chunks.append(src[pos:m.end()])
+                  pos = m.end()
+                  continue
+              i = m.end() - 1
+              depth = 0
+              in_str = None
+              while i < len(src):
+                  ch = src[i]
+                  if in_str:
+                      if ch == "\\":
+                          i += 2
+                          continue
+                      if ch == in_str:
+                          in_str = None
+                  else:
+                      if ch in ("'", '"'):
+                          if src[i:i+3] == ch * 3:
+                              end_q = src.find(ch * 3, i + 3)
+                              i = end_q + 3 if end_q != -1 else len(src)
+                              continue
+                          in_str = ch
+                      elif ch == "(":
+                          depth += 1
+                      elif ch == ")":
+                          depth -= 1
+                          if depth == 0:
+                              break
+                  i += 1
+              if depth != 0:
+                  chunks.append(src[pos:])
+                  break
+              call_txt = src[m.start():i + 1]
+              new_call = re.sub(
+                  r"\b(?:RESAMPLE_LANCZOS|Image\.Resampling\.LANCZOS|Image\.LANCZOS)\b",
+                  "RESAMPLE_BICUBIC",
+                  call_txt,
+              )
+              if new_call != call_txt:
+                  changed_rot += 1
+              chunks.append(src[pos:m.start()])
+              chunks.append(new_call)
+              pos = i + 1
+          src = "".join(chunks)
+          print(f"[PATCH] rotate/transform LANCZOS -> BICUBIC sayısı: {changed_rot}")
+
+          # 3) _safe_theme yardımcısını ekle ve theme kullanan fonksiyonlara bağla
+          safe_theme_code = (
+              "def _safe_theme(theme):\n"
+              "    if not isinstance(theme, dict):\n"
+              "        return theme\n"
+              "    out = dict(THEMES[0])\n"
+              "    out.update(theme)\n"
+              "    if theme.get('accent2') is None:\n"
+              "        out['accent2'] = out['accent']\n"
+              "    if theme.get('panel_border') is None:\n"
+              "        out['panel_border'] = out['accent']\n"
+              "    if theme.get('grid_dot') is None:\n"
+              "        out['grid_dot'] = _blend_rgb(out['bg2'], out['accent'], 0.25)\n"
+              "    return out\n\n\n"
+          )
+          if not re.search(r"^def _safe_theme\(", src, flags=re.MULTILINE):
+              m_bg = re.search(r"^def draw_sharp_bg\(", src, flags=re.MULTILINE)
+              if m_bg:
+                  src = src[:m_bg.start()] + safe_theme_code + src[m_bg.start():]
+                  print("[PATCH] _safe_theme() eklendi")
+
+          if re.search(r"^def _safe_theme\(", src, flags=re.MULTILINE):
+              tree = ast.parse(src)
+              lines = src.splitlines(keepends=True)
+              inserts = []
+              for node in ast.walk(tree):
+                  if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                      continue
+                  if node.name == "_safe_theme":
+                      continue
+                  param_names = [a.arg for a in node.args.args]
+                  target_arg = None
+                  if "theme" in param_names:
+                      target_arg = "theme"
+                  elif node.name in ("draw_sharp_bg", "new_static_canvas", "render_story_shell") and param_names:
+                      target_arg = param_names[0]
+                  if not target_arg or not node.body:
+                      continue
+                  first = node.body[0]
+                  stmt_idx = 0
+                  if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                      if len(node.body) == 1:
+                          continue
+                      stmt_idx = 1
+                  target_stmt = node.body[stmt_idx]
+                  prefix = lines[target_stmt.lineno - 1][:target_stmt.col_offset]
+                  if prefix.strip():
+                      continue
+                  inject_stmt = f"{target_arg} = _safe_theme({target_arg})"
+                  window = "".join(lines[node.body[0].lineno - 1:min(len(lines), target_stmt.lineno + 2)])
+                  if inject_stmt in window:
+                      continue
+                  inserts.append((target_stmt.lineno - 1, f"{prefix}{inject_stmt}\n", node.name))
+
+              for line_idx, code_line, fname in sorted(inserts, key=lambda x: x[0], reverse=True):
+                  lines.insert(line_idx, code_line)
+                  print(f"[PATCH] {fname}: {code_line.strip()}")
+
+              new_src = "".join(lines)
+          else:
+              new_src = src
+
+          compile(new_src, "bot.py", "exec")
+          if new_src != orig:
+              p.write_text(new_src, encoding="utf-8")
+              print("[PATCH] bot.py güncellendi ve sözdizimi doğrulandı.")
+          else:
+              print("[PATCH] Değişiklik gerekmedi.")
+          PY
+
       - name: Oyun videosu, kapak ve çözüm Story üret
         if: ${{ env.RUN_TASK != 'story' }}
         env:
@@ -132,7 +281,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f -A output solutions state.json
-          git diff --cached --quiet || git commit -m "chore: update game media and solutions [skip ci]"
+          git add bot.py || true
+          git diff --cached --quiet || git commit -m "chore: update game media, solutions and bot patches [skip ci]"
           git push
 
       - name: Instagram'a Reels + İlk Yorum yayınla
