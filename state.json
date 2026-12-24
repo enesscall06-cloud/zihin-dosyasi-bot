@@ -1,5 +1,5 @@
 {
-  "episode": 17,
+  "episode": 18,
   "query_idx": 4,
   "used_video_ids": [
     "161917",
@@ -28,7 +28,8 @@
     "SHELL",
     "COUNT",
     "FIND_ODD",
-    "CATCH"
+    "CATCH",
+    "DETECTIVE"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -42,7 +43,8 @@
     "SHELL:diamond",
     "COUNT:rocket_SARI",
     "FIND_ODD:padlock",
-    "CATCH:rocket"
+    "CATCH:rocket",
+    "DETECTIVE:empty_pool"
   ],
   "history": [
     {
@@ -172,7 +174,25 @@
       "first_comment_id": null,
       "solution_story_id": "18124092421778050",
       "published_at": "2026-12-25T00:01:59.581994+03:00"
+    },
+    {
+      "episode": 18,
+      "game_type": "DETECTIVE",
+      "difficulty": "ISINMA",
+      "variant": "empty_pool",
+      "ig_media_id": "18588606595077762",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-25T00:39:02.889643+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 18,
+    "file": "solution_ep18_1798148257.jpg",
+    "game_type": "DETECTIVE",
+    "due_label": "14:30",
+    "reel_id": "18588606595077762",
+    "queued_at": "2026-12-25T00:39:02.889619+03:00"
+  },
+  "used_photo_ids": []
 }
