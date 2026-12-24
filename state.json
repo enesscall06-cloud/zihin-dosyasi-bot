@@ -1,6 +1,6 @@
 {
-  "episode": 14,
-  "query_idx": 1,
+  "episode": 15,
+  "query_idx": 2,
   "used_video_ids": [
     "161917",
     "199558",
@@ -10,7 +10,8 @@
     "186372",
     "150957",
     "107313",
-    "107303"
+    "107303",
+    "17431"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -22,7 +23,8 @@
     "FIND_ODD",
     "CATCH",
     "DIFF",
-    "SHELL"
+    "SHELL",
+    "COUNT"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -33,7 +35,8 @@
     "FIND_ODD:car",
     "CATCH:crown",
     "DIFF:robot_crown",
-    "SHELL:diamond"
+    "SHELL:diamond",
+    "COUNT:rocket_SARI"
   ],
   "history": [
     {
@@ -130,7 +133,25 @@
       "first_comment_id": null,
       "solution_story_id": "18146765836616345",
       "published_at": "2026-12-24T13:17:28.765726+03:00"
+    },
+    {
+      "episode": 15,
+      "game_type": "COUNT",
+      "difficulty": "ORTA",
+      "variant": "rocket_SARI",
+      "video_id": "17431",
+      "ig_media_id": "18030679919943626",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-24T19:17:27.550786+03:00"
     }
   ],
-  "pending_solution": null
+  "pending_solution": {
+    "episode": 15,
+    "file": "solution_ep15_1798128987.jpg",
+    "game_type": "COUNT",
+    "due_label": "20:30",
+    "reel_id": "18030679919943626",
+    "queued_at": "2026-12-24T19:17:27.550736+03:00"
+  }
 }
