@@ -142,16 +142,9 @@
       "video_id": "17431",
       "ig_media_id": "18030679919943626",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18097209452218326",
       "published_at": "2026-12-24T19:17:27.550786+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 15,
-    "file": "solution_ep15_1798128987.jpg",
-    "game_type": "COUNT",
-    "due_label": "20:30",
-    "reel_id": "18030679919943626",
-    "queued_at": "2026-12-24T19:17:27.550736+03:00"
-  }
+  "pending_solution": null
 }
