@@ -1,17 +1,18 @@
 {
-  "episode": 17,
-  "game_type": "CATCH",
+  "episode": 18,
+  "game_type": "DETECTIVE",
   "difficulty": "ISINMA",
   "hide_answer": false,
   "due_label": "14:30",
-  "variant": "rocket",
-  "used_video_id": "236711",
+  "variant": "empty_pool",
+  "used_video_id": "",
+  "used_photo_id": "",
   "used_local_asset": "",
   "next_query_idx": 4,
-  "video_file": "reel_ep17_1798146046.mp4",
-  "cover_file": "cover_ep17_1798146046.jpg",
-  "solution_file": "solution_ep17_1798146046.jpg",
-  "first_comment": "Kaçıncı denemede tam ortada durdurdun? İlk seferde yapanlar '1' yazsın! ⚡",
-  "caption": "⚡ ROKETİ tam çerçeveye oturduğunda ekranı durdurabilir misin? (Turbo mod var!)\n\nBunu tek seferde yapanla iddia oynama. Arkadaşına yolla, test et!\n⏱️ [ISINMA] Çözüm 14:30 gibi Story'de.\n\n#zihindosyasi #reflekstesti #nesneyiyakala #roketiyakala #dikkatoyunu",
-  "generated_at": "2026-12-25T00:00:46.700476+03:00"
+  "video_file": "reel_ep18_1798148257.mp4",
+  "cover_file": "cover_ep18_1798148257.jpg",
+  "solution_file": "solution_ep18_1798148257.jpg",
+  "first_comment": "Yalancı kim? A, B ya da C? Sadece harfi değil, yakaladığın açığı da yaz! 🕵️",
+  "caption": "🕵️ GİZLİ DOSYA #18: KUPA HIRSIZI — 3 şüpheliden biri açık verdi! Kim yalan söylüyor?\n\nGözü keskin olduğunu iddia eden kişiye gönder, hodri meydan!\n⏱️ [ISINMA] Çözüm 14:30 gibi Story'de.\n\n#zihindosyasi #dedektifoyunu #kimyalansoyluyor #mantiksorusu #zekatesti",
+  "generated_at": "2026-12-25T00:37:37.359211+03:00"
 }

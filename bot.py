@@ -27,6 +27,7 @@ STATE_PATH = Path("state.json")
 SCENARIOS_PATH = Path("scenarios.json")
 MANIFEST_PATH = OUTPUT_DIR / "manifest.json"
 RESAMPLE_LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+RESAMPLE_BICUBIC = getattr(getattr(Image, "Resampling", Image), "BICUBIC")
 RESAMPLE_NEAREST = getattr(getattr(Image, "Resampling", Image), "NEAREST")
 
 IG_HANDLE = (os.environ.get("IG_HANDLE") or "zihindosyasi.ai").strip().lstrip("@")
@@ -853,7 +854,22 @@ def ease_out_back(p: float) -> float:
     return 1 + (c1 + 1) * pow(p - 1, 3) + c1 * pow(p - 1, 2)
 
 
+def _safe_theme(theme):
+    if not isinstance(theme, dict):
+        return theme
+    out = dict(THEMES[0])
+    out.update(theme)
+    if theme.get('accent2') is None:
+        out['accent2'] = out['accent']
+    if theme.get('panel_border') is None:
+        out['panel_border'] = out['accent']
+    if theme.get('grid_dot') is None:
+        out['grid_dot'] = _blend_rgb(out['bg2'], out['accent'], 0.25)
+    return out
+
+
 def draw_sharp_bg(theme: dict) -> Image.Image:
+    theme = _safe_theme(theme)
     c1, c2 = theme["bg1"], theme["bg2"]
     img = Image.new("RGB", (W, H), c1)
     draw = ImageDraw.Draw(img)
@@ -878,6 +894,7 @@ def draw_ambient_particles(draw: ImageDraw.ImageDraw, ac1: tuple, ac2: tuple, t_
 
 
 def new_frame_canvas(theme: dict, use_video_bg: bool, t_s: float = 0.0) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    theme = _safe_theme(theme)
     if use_video_bg:
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     else:
@@ -888,6 +905,7 @@ def new_frame_canvas(theme: dict, use_video_bg: bool, t_s: float = 0.0) -> tuple
 
 
 def new_static_canvas(theme: dict, bg_frame: Image.Image | None) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    theme = _safe_theme(theme)
     if bg_frame is not None:
         img = bg_frame.convert("RGBA")
         img = Image.alpha_composite(img, Image.new("RGBA", (W, H), (8, 12, 24, 92)))
@@ -975,6 +993,7 @@ def draw_pill(
 
 
 def draw_header(draw: ImageDraw.ImageDraw, theme: dict, badge_text: str, episode: int, title_text: str, sub_text: str = "", urgent: bool = False) -> None:
+    theme = _safe_theme(theme)
     draw_frame_corners(draw, theme["danger"] if urgent else theme["accent"])
     draw_pill(draw, f"BÖLÜM #{episode:02d}", y_center=212, x_center=205, font_size=30, bg=_rgba(theme["panel"], 220), fg=theme["muted"], outline=theme["panel_border"], outline_w=3, pad_x=26, pad_y=12, radius=14)
     draw_pill(draw, tr_upper(badge_text), y_center=212, x_center=795, font_size=30, bg=theme["danger"] if urgent else theme["accent"], fg=(255, 255, 255) if urgent else (12, 14, 24), pad_x=28, pad_y=12, radius=14)
@@ -984,6 +1003,7 @@ def draw_header(draw: ImageDraw.ImageDraw, theme: dict, badge_text: str, episode
 
 
 def draw_footer(draw: ImageDraw.ImageDraw, theme: dict, hint_text: str = "", progress: float | None = None, bar_y: int = 1412) -> None:
+    theme = _safe_theme(theme)
     if progress is not None:
         bx1, bx2 = 92, W - 92
         draw.rounded_rectangle([bx1, bar_y, bx2, bar_y + 24], radius=12, fill=(255, 255, 255, 240))
@@ -997,6 +1017,7 @@ def draw_footer(draw: ImageDraw.ImageDraw, theme: dict, hint_text: str = "", pro
 
 
 def render_story_shell(theme: dict, episode: int, bg_frame: Image.Image | None, top_pill: str, subtitle: str, accent_col: tuple | None = None) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    theme = _safe_theme(theme)
     ac = accent_col or theme["ok"]
     img, d = new_static_canvas(theme, bg_frame)
     draw_frame_corners(d, ac)
@@ -1108,7 +1129,7 @@ def get_sprite(kind: str, size: int, color: tuple[int, int, int], variant: str =
         d.polygon([(14 * u, 37 * u), (56 * u, 37 * u), (56 * u, 16 * u), (90 * u, 50 * u), (56 * u, 84 * u), (56 * u, 63 * u), (14 * u, 63 * u)], fill=c, outline=dark)
         out = img.resize((size, size), RESAMPLE_LANCZOS)
         if variant.startswith("a_"):
-            out = out.rotate(int(variant.split("_")[1]), resample=RESAMPLE_LANCZOS)
+            out = out.rotate(int(variant.split("_")[1]), resample=RESAMPLE_BICUBIC)
     elif kind == "crown":
         pts = [(14 * u, 74 * u), (10 * u, 30 * u), (32 * u, 50 * u), (50 * u, 20 * u), (68 * u, 50 * u), (90 * u, 30 * u), (86 * u, 74 * u)]
         d.polygon(pts, fill=c, outline=dark)
