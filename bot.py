@@ -35,8 +35,6 @@ PIXABAY_API_KEY = os.environ.get("PIXABAY_API_KEY", "").strip()
 TG_BOT_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
 REPO_SLUG = (os.environ.get("REPO_SLUG") or os.environ.get("GITHUB_REPOSITORY") or "").strip()
-TTS_VOICE = os.environ.get("TTS_VOICE") or "tr-TR-AhmetNeural"
-TTS_RATE = os.environ.get("TTS_RATE") or "+18%"
 DRY_RUN = os.environ.get("DRY_RUN", "false").strip().lower() == "true"
 IMMEDIATE_STORY = os.environ.get("IMMEDIATE_STORY", "false").strip().lower() == "true"
 # boss_only = sadece 21:30 ZOR/BOSS bölümünde cevap videoda gizlenir
@@ -46,84 +44,132 @@ HIDE_SOLUTION_MODE = (os.environ.get("HIDE_SOLUTION_MODE") or "boss_only").strip
 
 STORY_SLOTS = [(14, 30), (20, 30), (23, 30)]
 
+# Ardışık videoların tekdüze ses/hız kalıbına düşmemesi için dönüşümlü Türkçe sesler
+TTS_PROFILES = [
+    ("tr-TR-AhmetNeural", "+20%"),
+    ("tr-TR-EmelNeural", "+17%"),
+    ("tr-TR-AhmetNeural", "+24%"),
+    ("tr-TR-EmelNeural", "+22%"),
+]
+
 PIXABAY_QUERIES = [
-    "colorful neon abstract",
+    "colorful neon tunnel",
+    "abstract liquid neon",
+    "retro synthwave grid",
+    "glowing sparks dark",
+    "cyberpunk city rain",
     "bright bokeh lights",
-    "retro gaming neon",
-    "glowing colorful particles",
-    "city lights hyperlapse",
-    "neon tunnel loop",
-    "golden bokeh lights",
-    "purple neon grid",
+    "laser light show",
+    "golden particles dark",
+    "futuristic tunnel loop",
+    "colorful smoke abstract",
+    "aurora borealis night",
+    "neon waves abstract",
 ]
 
 THEMES = [
     {
         "name": "cobalt",
-        "bg1": (12, 22, 54),
-        "bg2": (22, 46, 98),
-        "panel": (14, 24, 54),
-        "panel_border": (78, 148, 255),
-        "accent": (255, 204, 0),
-        "accent2": (0, 229, 255),
-        "danger": (255, 68, 92),
-        "ok": (0, 232, 142),
+        "bg1": (10, 20, 52),
+        "bg2": (20, 46, 102),
+        "panel": (12, 22, 52),
+        "panel_border": (78, 156, 255),
+        "accent": (255, 206, 0),
+        "accent2": (0, 232, 255),
+        "danger": (255, 62, 88),
+        "ok": (0, 238, 146),
         "text": (255, 255, 255),
-        "muted": (205, 220, 246),
-        "grid_dot": (58, 96, 170),
+        "muted": (206, 222, 248),
+        "grid_dot": (58, 98, 174),
     },
     {
         "name": "emerald",
-        "bg1": (8, 34, 38),
-        "bg2": (16, 66, 68),
-        "panel": (10, 38, 42),
-        "panel_border": (0, 236, 178),
-        "accent": (255, 214, 10),
-        "accent2": (0, 245, 204),
-        "danger": (255, 82, 82),
+        "bg1": (6, 32, 36),
+        "bg2": (14, 68, 66),
+        "panel": (8, 36, 40),
+        "panel_border": (0, 240, 180),
+        "accent": (255, 218, 10),
+        "accent2": (0, 246, 204),
+        "danger": (255, 76, 82),
         "ok": (46, 255, 152),
         "text": (255, 255, 255),
-        "muted": (198, 234, 228),
-        "grid_dot": (38, 118, 114),
+        "muted": (200, 236, 230),
+        "grid_dot": (38, 122, 116),
     },
     {
         "name": "crimson",
-        "bg1": (40, 12, 30),
-        "bg2": (78, 22, 48),
-        "panel": (44, 14, 34),
-        "panel_border": (255, 92, 126),
-        "accent": (255, 214, 10),
-        "accent2": (255, 110, 140),
-        "danger": (255, 59, 92),
-        "ok": (0, 240, 154),
+        "bg1": (38, 10, 28),
+        "bg2": (82, 20, 50),
+        "panel": (42, 12, 32),
+        "panel_border": (255, 92, 128),
+        "accent": (255, 218, 12),
+        "accent2": (255, 116, 146),
+        "danger": (255, 56, 90),
+        "ok": (0, 242, 154),
         "text": (255, 255, 255),
-        "muted": (244, 212, 222),
-        "grid_dot": (122, 46, 80),
+        "muted": (244, 214, 224),
+        "grid_dot": (126, 46, 82),
     },
     {
         "name": "violet",
-        "bg1": (24, 14, 54),
-        "bg2": (52, 28, 104),
-        "panel": (28, 16, 62),
-        "panel_border": (182, 132, 255),
+        "bg1": (22, 12, 52),
+        "bg2": (54, 26, 108),
+        "panel": (26, 14, 60),
+        "panel_border": (186, 134, 255),
         "accent": (0, 245, 212),
-        "accent2": (255, 160, 24),
-        "danger": (255, 70, 110),
+        "accent2": (255, 162, 24),
+        "danger": (255, 68, 108),
         "ok": (64, 255, 164),
         "text": (255, 255, 255),
-        "muted": (222, 212, 246),
-        "grid_dot": (90, 58, 158),
+        "muted": (224, 214, 248),
+        "grid_dot": (92, 58, 162),
+    },
+    {
+        "name": "sunset",
+        "bg1": (36, 14, 34),
+        "bg2": (96, 34, 28),
+        "panel": (38, 16, 32),
+        "panel_border": (255, 148, 62),
+        "accent": (255, 224, 48),
+        "accent2": (255, 102, 156),
+        "danger": (255, 52, 82),
+        "ok": (40, 246, 160),
+        "text": (255, 255, 255),
+        "muted": (248, 222, 206),
+        "grid_dot": (132, 66, 56),
+    },
+    {
+        "name": "ocean",
+        "bg1": (6, 24, 42),
+        "bg2": (12, 62, 92),
+        "panel": (8, 28, 48),
+        "panel_border": (56, 222, 255),
+        "accent": (255, 198, 24),
+        "accent2": (92, 255, 206),
+        "danger": (255, 78, 102),
+        "ok": (54, 250, 168),
+        "text": (255, 255, 255),
+        "muted": (200, 232, 248),
+        "grid_dot": (38, 110, 146),
     },
 ]
 
 OBJ_COLORS = {
-    "KIRMIZI": (255, 66, 86),
-    "SARI": (255, 206, 0),
-    "TURKUAZ": (0, 224, 255),
-    "YEŞİL": (0, 228, 130),
-    "MOR": (196, 112, 255),
-    "TURUNCU": (255, 132, 24),
+    "KIRMIZI": (255, 62, 82),
+    "SARI": (255, 218, 0),
+    "MAVİ": (0, 198, 255),
+    "YEŞİL": (0, 236, 132),
+    "MOR": (198, 114, 255),
+    "TURUNCU": (255, 134, 22),
 }
+
+SEND_HOOKS = [
+    "Arkadaş grubunun en dikkatli kişisine at — bakalım kaç saniyede çözecek?",
+    "Gözü keskin olduğunu iddia eden arkadaşına gönder, hodri meydan!",
+    "Bunu tek seferde yapanla iddia oynama. Arkadaşına yolla, test et!",
+    "Senin skorun ne? Ekranı en yakın arkadaşına atıp kapışın!",
+    "Çoğu kişi ilk denemede yanılıyor. Bakalım arkadaşın geçebilecek mi?",
+]
 
 FONT_URLS = {
     "display": "https://fonts.googleapis.com/css?family=Oswald:700&subset=latin,latin-ext",
@@ -145,6 +191,38 @@ def tr_lower(text: str) -> str:
 
 def _rgba(col: tuple, alpha: int = 255) -> tuple[int, int, int, int]:
     return (col[0], col[1], col[2], alpha)
+
+
+def _blend_rgb(c1: tuple, c2: tuple, t: float) -> tuple[int, int, int]:
+    t = max(0.0, min(1.0, t))
+    return (
+        int(c1[0] + (c2[0] - c1[0]) * t),
+        int(c1[1] + (c2[1] - c1[1]) * t),
+        int(c1[2] + (c2[2] - c1[2]) * t),
+    )
+
+
+def _pick_distinct_color(base_col: tuple[int, int, int], pool: list[tuple[int, int, int]]) -> tuple[int, int, int]:
+    candidates = sorted(pool, key=lambda c: sum(abs(c[k] - base_col[k]) for k in range(3)), reverse=True)
+    for c in candidates:
+        if sum(abs(c[k] - base_col[k]) for k in range(3)) >= 210:
+            return c
+    return candidates[0]
+
+
+def _make_four_options(target: int, min_val: int = 1, max_val: int = 12) -> list[int]:
+    opts = {target}
+    for delta in (-1, 1, -2, 2, -3, 3):
+        if len(opts) >= 4:
+            break
+        v = target + delta
+        if min_val <= v <= max_val:
+            opts.add(v)
+    cur = min_val
+    while len(opts) < 4:
+        opts.add(cur)
+        cur += 1
+    return sorted(opts)
 
 
 def next_story_label(now_trt: datetime) -> str:
@@ -334,7 +412,7 @@ def fetch_pixabay_video(state: dict, out_path: Path) -> tuple[Path | None, str, 
     q_idx = int(state.get("query_idx", 0))
     n_q = len(PIXABAY_QUERIES)
 
-    for offset in range(min(5, n_q)):
+    for offset in range(min(6, n_q)):
         cur_idx = (q_idx + offset) % n_q
         query = PIXABAY_QUERIES[cur_idx]
         try:
@@ -419,7 +497,6 @@ def pick_local_asset(state: dict, out_path: Path) -> tuple[Path | None, str]:
 
 
 def extract_bg_frame(video_path: Path, out_jpg: Path) -> Image.Image | None:
-    """Video arka plandan keskin (BLURSUZ) bir kare çıkarır — kapak ve çözüm Story için."""
     for ss in ("1.0", "0.2"):
         try:
             subprocess.run(
@@ -438,16 +515,16 @@ def extract_bg_frame(video_path: Path, out_jpg: Path) -> Image.Image | None:
             )
             if out_jpg.exists() and out_jpg.stat().st_size > 10_000:
                 img = Image.open(out_jpg).convert("RGB")
-                img = ImageEnhance.Brightness(img).enhance(0.68)
-                img = ImageEnhance.Color(img).enhance(1.16)
-                img = ImageEnhance.Contrast(img).enhance(1.06)
+                img = ImageEnhance.Brightness(img).enhance(0.72)
+                img = ImageEnhance.Color(img).enhance(1.18)
+                img = ImageEnhance.Contrast(img).enhance(1.08)
                 return img
         except Exception:
             continue
     return None
 
 
-# ---------------- TEMEL ÇİZİM YARDIMCILARI ----------------
+# ---------------- TEMEL ÇİZİM VE HAREKET YARDIMCILARI ----------------
 
 def ease_in_out_cubic(p: float) -> float:
     p = max(0.0, min(1.0, p))
@@ -467,34 +544,44 @@ def draw_sharp_bg(theme: dict, episode: int) -> Image.Image:
     draw = ImageDraw.Draw(img)
     for y in range(0, H, 2):
         t = y / max(1, H - 1)
-        r = int(c1[0] + (c2[0] - c1[0]) * t)
-        g = int(c1[1] + (c2[1] - c1[1]) * t)
-        b = int(c1[2] + (c2[2] - c1[2]) * t)
-        draw.rectangle([0, y, W, y + 2], fill=(r, g, b))
+        draw.rectangle([0, y, W, y + 2], fill=_blend_rgb(c1, c2, t))
     dot_col = theme["grid_dot"]
     for gy in range(40, H, 64):
         for gx in range(36, W, 64):
             draw.ellipse([gx - 2, gy - 2, gx + 2, gy + 2], fill=dot_col)
     ac, ac2 = theme["accent"], theme["accent2"]
-    draw.polygon([(0, 0), (320, 0), (0, 260)], fill=(ac[0] // 5 + c1[0], ac[1] // 5 + c1[1], ac[2] // 5 + c1[2]))
-    draw.polygon([(W, H), (W - 340, H), (W, H - 280)], fill=(ac2[0] // 5 + c2[0], ac2[1] // 5 + c2[1], ac2[2] // 5 + c2[2]))
-    draw.line([(0, 260), (320, 0)], fill=ac, width=5)
-    draw.line([(W - 340, H), (W, H - 280)], fill=ac2, width=5)
+    draw.polygon([(0, 0), (340, 0), (0, 280)], fill=(ac[0] // 5 + c1[0], ac[1] // 5 + c1[1], ac[2] // 5 + c1[2]))
+    draw.polygon([(W, H), (W - 360, H), (W, H - 290)], fill=(ac2[0] // 5 + c2[0], ac2[1] // 5 + c2[1], ac2[2] // 5 + c2[2]))
+    draw.line([(0, 280), (340, 0)], fill=ac, width=5)
+    draw.line([(W - 360, H), (W, H - 290)], fill=ac2, width=5)
     return img
 
 
-def new_frame_canvas(theme: dict, episode: int, use_video_bg: bool) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+def draw_ambient_particles(draw: ImageDraw.ImageDraw, theme: dict, t_s: float) -> None:
+    """Video üstüne hafif hareketli ışık parçacıkları ekler (her kare canlı hissiyat)."""
+    ac, ac2 = theme["accent"], theme["accent2"]
+    for i in range(10):
+        px = (i * 119 + 70 + 36 * math.sin(t_s * 1.1 + i * 1.7)) % W
+        py = (H - ((t_s * (46 + (i % 4) * 18) + i * 195) % H))
+        r = 3 + (i % 3) * 2
+        col = _rgba(ac if i % 2 == 0 else ac2, 72 + (i % 3) * 18)
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=col)
+
+
+def new_frame_canvas(theme: dict, episode: int, use_video_bg: bool, t_s: float = 0.0) -> tuple[Image.Image, ImageDraw.ImageDraw]:
     if use_video_bg:
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     else:
         img = draw_sharp_bg(theme, episode).convert("RGBA")
-    return img, ImageDraw.Draw(img, "RGBA")
+    d = ImageDraw.Draw(img, "RGBA")
+    draw_ambient_particles(d, theme, t_s)
+    return img, d
 
 
 def new_static_canvas(theme: dict, episode: int, bg_frame: Image.Image | None) -> tuple[Image.Image, ImageDraw.ImageDraw]:
     if bg_frame is not None:
         img = bg_frame.convert("RGBA")
-        veil = Image.new("RGBA", (W, H), (8, 12, 24, 92))
+        veil = Image.new("RGBA", (W, H), (8, 12, 24, 82))
         img = Image.alpha_composite(img, veil)
     else:
         img = draw_sharp_bg(theme, episode).convert("RGBA")
@@ -532,7 +619,7 @@ def draw_centered_text(
         font = load_font(cur, font_kind)
         bbox = draw.textbbox((0, 0), text, font=font)
         tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-        if tw <= max_width or cur <= 18:
+        if tw <= max_width or cur <= 16:
             break
         cur -= 2
     tx = x_center - tw / 2 - bbox[0]
@@ -542,9 +629,9 @@ def draw_centered_text(
             (tx + shadow[0], ty + shadow[1]),
             text,
             font=font,
-            fill=(0, 0, 0, 210),
+            fill=(0, 0, 0, 215),
             stroke_width=stroke_w,
-            stroke_fill=(0, 0, 0, 180),
+            stroke_fill=(0, 0, 0, 185),
         )
     draw.text(
         (tx, ty),
@@ -578,7 +665,7 @@ def draw_pill(
         font = load_font(cur, font_kind)
         bbox = draw.textbbox((0, 0), text, font=font)
         tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-        if tw + pad_x * 2 <= max_width or cur <= 16:
+        if tw + pad_x * 2 <= max_width or cur <= 14:
             break
         cur -= 2
     pw, ph = tw + pad_x * 2, th + pad_y * 2
@@ -600,23 +687,26 @@ def draw_pill(
     return (x1, y1, x2, y2)
 
 
-def draw_header(draw: ImageDraw.ImageDraw, theme: dict, badge_text: str, episode: int, title_text: str, sub_text: str = "") -> None:
-    draw_frame_corners(draw, theme["accent"])
-    draw_pill(draw, f"BÖLÜM #{episode:02d}", y_center=212, x_center=205, font_size=30, bg=_rgba(theme["panel"], 225), fg=theme["muted"], outline=theme["panel_border"], outline_w=3, pad_x=26, pad_y=12, radius=14)
-    draw_pill(draw, tr_upper(badge_text), y_center=212, x_center=795, font_size=30, bg=theme["accent"], fg=(12, 14, 24), pad_x=28, pad_y=12, radius=14)
-    draw_centered_text(draw, tr_upper(title_text), y_center=326, font_size=76, font_kind="display", fill=theme["text"], max_width=920, stroke_w=5, stroke_fill=(6, 8, 18), shadow=(0, 6))
+def draw_header(draw: ImageDraw.ImageDraw, theme: dict, badge_text: str, episode: int, title_text: str, sub_text: str = "", urgent: bool = False) -> None:
+    corner_col = theme["danger"] if urgent else theme["accent"]
+    draw_frame_corners(draw, corner_col)
+    draw_pill(draw, f"BÖLÜM #{episode:02d}", y_center=212, x_center=205, font_size=30, bg=_rgba(theme["panel"], 215), fg=theme["muted"], outline=theme["panel_border"], outline_w=3, pad_x=26, pad_y=12, radius=14)
+    badge_bg = theme["danger"] if urgent else theme["accent"]
+    badge_fg = (255, 255, 255) if urgent else (12, 14, 24)
+    draw_pill(draw, tr_upper(badge_text), y_center=212, x_center=795, font_size=30, bg=badge_bg, fg=badge_fg, pad_x=28, pad_y=12, radius=14)
+    draw_centered_text(draw, tr_upper(title_text), y_center=326, font_size=78, font_kind="display", fill=theme["text"], max_width=920, stroke_w=5, stroke_fill=(6, 8, 18), shadow=(0, 6))
     if sub_text:
-        draw_centered_text(draw, sub_text, y_center=406, font_size=34, font_kind="bold", fill=theme["accent2"], max_width=920, stroke_w=3, stroke_fill=(6, 8, 18))
+        draw_centered_text(draw, sub_text, y_center=406, font_size=34, font_kind="bold", fill=theme["danger"] if urgent else theme["accent2"], max_width=920, stroke_w=3, stroke_fill=(6, 8, 18))
 
 
 def draw_footer(draw: ImageDraw.ImageDraw, theme: dict, hint_text: str = "", progress: float | None = None) -> None:
     if progress is not None:
         bx1, bx2, by = 92, W - 92, 1412
-        draw.rounded_rectangle([bx1, by, bx2, by + 22], radius=11, fill=(255, 255, 255, 245))
-        draw.rounded_rectangle([bx1 + 3, by + 3, bx2 - 3, by + 19], radius=8, fill=_rgba(theme["bg1"], 230))
+        draw.rounded_rectangle([bx1, by, bx2, by + 24], radius=12, fill=(255, 255, 255, 245))
+        draw.rounded_rectangle([bx1 + 3, by + 3, bx2 - 3, by + 21], radius=9, fill=_rgba(theme["bg1"], 230))
         fill_w = max(14, int((bx2 - bx1 - 6) * max(0.0, min(1.0, progress))))
         bar_col = theme["danger"] if progress < 0.30 else theme["accent"]
-        draw.rounded_rectangle([bx1 + 3, by + 3, bx1 + 3 + fill_w, by + 19], radius=8, fill=_rgba(bar_col, 255))
+        draw.rounded_rectangle([bx1 + 3, by + 3, bx1 + 3 + fill_w, by + 21], radius=9, fill=_rgba(bar_col, 255))
     if hint_text:
         draw_centered_text(draw, hint_text, y_center=1490, font_size=34, font_kind="bold", fill=theme["text"], max_width=920, stroke_w=3, stroke_fill=(6, 8, 18), shadow=(0, 3))
     draw_centered_text(draw, f"@{IG_HANDLE}", y_center=1568, font_size=32, font_kind="bold", fill=theme["accent"], max_width=500, stroke_w=3, stroke_fill=(6, 8, 18))
@@ -850,7 +940,7 @@ def paste_center(canvas: Image.Image, sprite: Image.Image, cx: float, cy: float,
         canvas.paste(sp_crop, (dx, dy), sp_crop)
 
 
-def make_silhouette(sprite: Image.Image, color: tuple[int, int, int], alpha: int = 110) -> Image.Image:
+def make_silhouette(sprite: Image.Image, color: tuple[int, int, int], alpha: int = 115) -> Image.Image:
     sil = Image.new("RGBA", sprite.size, (*color, 0))
     mask = sprite.getchannel("A").point(lambda p: alpha if p > 80 else 0)
     sil.putalpha(mask)
@@ -858,12 +948,12 @@ def make_silhouette(sprite: Image.Image, color: tuple[int, int, int], alpha: int
 
 
 def choose_fresh(options: list, key_fn, game_type: str, recent_variants: list[str], rng: random.Random):
-    recent_set = set(recent_variants[-12:])
+    recent_set = set(recent_variants[-14:])
     fresh = [opt for opt in options if f"{game_type}:{key_fn(opt)}" not in recent_set]
     return rng.choice(fresh or options)
 
 
-# ---------------- ÖZEL KAPAK (BLURSUZ) + ÇÖZÜM STORY ----------------
+# ---------------- ÖZEL KAPAK (BLURSUZ, AYRI UPLOAD) + ÇÖZÜM STORY ----------------
 
 def render_cover_frame(
     theme: dict,
@@ -878,7 +968,7 @@ def render_cover_frame(
     img, d = new_static_canvas(theme, episode, bg_frame)
     draw_frame_corners(d, theme["accent"])
 
-    draw_pill(d, f"BÖLÜM #{episode:02d}", y_center=312, font_size=34, bg=_rgba(theme["panel"], 228), fg=theme["muted"], outline=theme["panel_border"], outline_w=3, pad_x=34, pad_y=12, radius=14)
+    draw_pill(d, f"BÖLÜM #{episode:02d}", y_center=312, font_size=34, bg=_rgba(theme["panel"], 224), fg=theme["muted"], outline=theme["panel_border"], outline_w=3, pad_x=34, pad_y=12, radius=14)
     draw_pill(d, tr_upper(badge), y_center=478, font_size=34, bg=theme["accent"], fg=(12, 14, 24), pad_x=34, pad_y=13, radius=16)
 
     if len(big_lines) == 1:
@@ -887,7 +977,7 @@ def render_cover_frame(
         draw_centered_text(d, tr_upper(big_lines[0]), y_center=588, font_size=86, font_kind="display", fill=theme["text"], max_width=920, stroke_w=5, stroke_fill=(6, 8, 18), shadow=(0, 7))
         draw_centered_text(d, tr_upper(big_lines[1]), y_center=684, font_size=90, font_kind="display", fill=theme["accent2"], max_width=920, stroke_w=5, stroke_fill=(6, 8, 18), shadow=(0, 7))
 
-    d.rounded_rectangle([88, 760, W - 88, 1290], radius=38, fill=_rgba(theme["panel"], 208), outline=_rgba(theme["panel_border"], 255), width=6)
+    d.rounded_rectangle([88, 760, W - 88, 1290], radius=38, fill=_rgba(theme["panel"], 194), outline=_rgba(theme["panel_border"], 255), width=6)
     draw_preview_fn(img, d)
 
     draw_pill(d, tr_upper(cta_pill), y_center=1376, font_size=38, bg=theme["accent2"], fg=(10, 14, 24), pad_x=42, pad_y=16, radius=20)
@@ -903,14 +993,14 @@ def render_solution_story_base(theme: dict, episode: int, bg_frame: Image.Image 
     draw_frame_corners(d, theme["ok"])
     draw_pill(d, f"BÖLÜM #{episode:02d} ÇÖZÜMÜ", y_center=240, font_size=40, bg=theme["ok"], fg=(10, 18, 16), pad_x=40, pad_y=16, radius=18)
     draw_centered_text(d, tr_upper(subtitle), y_center=346, font_size=56, font_kind="display", fill=theme["text"], max_width=920, stroke_w=4, stroke_fill=(6, 8, 18))
-    draw_centered_text(d, "Sonraki bölümü kaçırmamak için takip et!", y_center=1590, font_size=34, font_kind="bold", fill=theme["muted"], max_width=880, stroke_w=3, stroke_fill=(6, 8, 18))
+    draw_centered_text(d, "Sonraki meydan okumayı kaçırmamak için takip et!", y_center=1590, font_size=32, font_kind="bold", fill=theme["muted"], max_width=900, stroke_w=3, stroke_fill=(6, 8, 18))
     draw_centered_text(d, f"@{IG_HANDLE}", y_center=1680, font_size=38, font_kind="bold", fill=theme["accent"], max_width=500, stroke_w=3, stroke_fill=(6, 8, 18))
     return img, d
 
 
-# ---------------- SES: ARCADE SFX + TTS ----------------
+# ---------------- SES: 3 DİNAMİK MÜZİK STİLİ + DÖNÜŞÜMLÜ TTS ----------------
 
-def build_arcade_sfx_wav(total_dur: float, cues: list[tuple[str, float]], out_wav: Path) -> None:
+def build_arcade_sfx_wav(total_dur: float, cues: list[tuple[str, float]], out_wav: Path, style_idx: int = 0) -> None:
     sr = 22050
     n = max(1, int(round(total_dur * sr)))
     buf = array.array("h", [0]) * n
@@ -930,30 +1020,57 @@ def build_arcade_sfx_wav(total_dur: float, cues: list[tuple[str, float]], out_wa
             v = buf[j] + int(amp * env * math.sin(phase) * 32767)
             buf[j] = 32767 if v > 32767 else (-32767 if v < -32767 else v)
 
-    t_b = 0.25
-    step_i = 0
-    while t_b < total_dur - 0.3:
-        if step_i % 2 == 0:
-            add_tone(t_b, 0.14, 110.0, 52.0, 0.11, decay=18.0)
-        else:
-            add_tone(t_b, 0.045, 760.0, 520.0, 0.032, decay=45.0)
-        t_b += 0.48
-        step_i += 1
+    mode = style_idx % 3
+    if mode == 0:
+        # Hızlı arcade bass + kick + hi-hat
+        bass_notes = [110.0, 110.0, 130.8, 146.8, 110.0, 164.8, 146.8, 130.8]
+        t_b, step_i = 0.0, 0
+        while t_b < total_dur - 0.2:
+            if step_i % 2 == 0:
+                add_tone(t_b, 0.13, 128.0, 48.0, 0.12, decay=18.0)
+            else:
+                add_tone(t_b, 0.04, 880.0, 520.0, 0.036, decay=48.0)
+            add_tone(t_b, 0.16, bass_notes[step_i % len(bass_notes)], bass_notes[step_i % len(bass_notes)] * 0.98, 0.045, decay=14.0)
+            t_b += 0.34
+            step_i += 1
+    elif mode == 1:
+        # Gerilimli yarışma nabzı
+        t_b, step_i = 0.0, 0
+        while t_b < total_dur - 0.2:
+            if step_i % 4 == 0:
+                add_tone(t_b, 0.16, 102.0, 42.0, 0.13, decay=15.0)
+            add_tone(t_b, 0.055, 640.0 if step_i % 2 == 0 else 540.0, 420.0, 0.045, decay=38.0)
+            if step_i % 4 == 2:
+                add_tone(t_b, 0.12, 220.0, 196.0, 0.035, decay=18.0)
+            t_b += 0.28
+            step_i += 1
+    else:
+        # Neon arpeggio ritim
+        arp = [220.0, 261.6, 329.6, 392.0, 329.6, 261.6]
+        t_b, step_i = 0.0, 0
+        while t_b < total_dur - 0.2:
+            if step_i % 2 == 0:
+                add_tone(t_b, 0.12, 118.0, 50.0, 0.11, decay=19.0)
+            add_tone(t_b, 0.14, arp[step_i % len(arp)], arp[step_i % len(arp)], 0.036, decay=16.0)
+            t_b += 0.31
+            step_i += 1
 
     for kind, ts in cues:
         if kind == "tick":
-            add_tone(ts, 0.07, 920.0, 880.0, 0.12, decay=28.0)
+            add_tone(ts, 0.065, 960.0, 880.0, 0.13, decay=28.0)
+        elif kind == "pop":
+            add_tone(ts, 0.08, 420.0, 780.0, 0.11, decay=22.0)
         elif kind == "go":
-            add_tone(ts, 0.26, 660.0, 1320.0, 0.16, decay=6.0)
+            add_tone(ts, 0.22, 660.0, 1320.0, 0.17, decay=6.5)
         elif kind == "whoosh":
-            add_tone(ts, 0.18, 220.0, 540.0, 0.09, decay=10.0)
+            add_tone(ts, 0.20, 220.0, 580.0, 0.10, decay=10.0)
         elif kind == "swap":
-            add_tone(ts, 0.09, 360.0, 620.0, 0.07, decay=20.0)
+            add_tone(ts, 0.085, 360.0, 650.0, 0.08, decay=20.0)
         elif kind == "reveal":
-            add_tone(ts, 0.38, 523.25, 523.25, 0.13, decay=4.5)
-            add_tone(ts + 0.07, 0.38, 659.25, 659.25, 0.13, decay=4.5)
-            add_tone(ts + 0.14, 0.44, 783.99, 783.99, 0.14, decay=4.0)
-            add_tone(ts + 0.22, 0.56, 1046.5, 1046.5, 0.16, decay=3.2)
+            add_tone(ts, 0.36, 523.25, 523.25, 0.13, decay=4.5)
+            add_tone(ts + 0.07, 0.36, 659.25, 659.25, 0.13, decay=4.5)
+            add_tone(ts + 0.14, 0.42, 783.99, 783.99, 0.14, decay=4.0)
+            add_tone(ts + 0.22, 0.54, 1046.5, 1046.5, 0.16, decay=3.2)
 
     with wave.open(str(out_wav), "wb") as wf:
         wf.setnchannels(1)
@@ -962,9 +1079,9 @@ def build_arcade_sfx_wav(total_dur: float, cues: list[tuple[str, float]], out_wa
         wf.writeframes(buf.tobytes())
 
 
-async def _make_tts_clip(text: str, out_mp3: Path) -> bool:
+async def _make_tts_clip(text: str, out_mp3: Path, voice: str, rate: str) -> bool:
     try:
-        comm = edge_tts.Communicate(text=text, voice=TTS_VOICE, rate=TTS_RATE)
+        comm = edge_tts.Communicate(text=text, voice=voice, rate=rate)
         await comm.save(str(out_mp3))
         return out_mp3.exists() and out_mp3.stat().st_size > 200
     except Exception as exc:
@@ -972,13 +1089,14 @@ async def _make_tts_clip(text: str, out_mp3: Path) -> bool:
         return False
 
 
-def mix_audio(sfx_wav: Path, tts_cues: list, out_m4a: Path, tmp_dir: Path) -> None:
+def mix_audio(sfx_wav: Path, tts_cues: list, out_m4a: Path, tmp_dir: Path, voice_profile: tuple[str, str]) -> None:
+    voice, rate = voice_profile
     clips: list[tuple[Path, float]] = []
     for i, cue in enumerate(tts_cues):
-        text, start_s = (cue, 0.20) if isinstance(cue, str) else cue
+        text, start_s = (cue, 0.10) if isinstance(cue, str) else cue
         mp3 = tmp_dir / f"tts_{i:02d}.mp3"
         try:
-            if asyncio.run(_make_tts_clip(str(text), mp3)):
+            if asyncio.run(_make_tts_clip(str(text), mp3, voice, rate)):
                 clips.append((mp3, float(start_s)))
         except Exception as exc:
             print(f"[WARN] TTS hatası: {exc}")
@@ -996,7 +1114,7 @@ def mix_audio(sfx_wav: Path, tts_cues: list, out_m4a: Path, tmp_dir: Path) -> No
     for idx, (mp3, st) in enumerate(clips, start=1):
         cmd += ["-i", str(mp3)]
         ms = max(0, int(round(st * 1000)))
-        filters.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.55,adelay={ms}|{ms}[t{idx}]")
+        filters.append(f"[{idx}:a]aresample=44100,aformat=channel_layouts=stereo,volume=1.60,adelay={ms}|{ms}[t{idx}]")
         mix_inputs.append(f"[t{idx}]")
     filters.append(f"{''.join(mix_inputs)}amix=inputs={len(mix_inputs)}:duration=first:normalize=0,alimiter=limit=0.95[aout]")
     cmd += ["-filter_complex", ";".join(filters), "-map", "[aout]", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "160k", str(out_m4a)]
@@ -1017,7 +1135,7 @@ class VideoWriter:
                 "-i", "-",
                 "-filter_complex",
                 f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,"
-                f"eq=brightness=-0.16:contrast=1.08:saturation=1.16,fps={FPS},setpts=PTS-STARTPTS[bg];"
+                f"eq=brightness=-0.14:contrast=1.08:saturation=1.20,fps={FPS},setpts=PTS-STARTPTS[bg];"
                 f"[1:v]setpts=PTS-STARTPTS[ov];"
                 f"[bg][ov]overlay=0:0:shortest=1,format=yuv420p[vout]",
                 "-map", "[vout]",
@@ -1082,22 +1200,375 @@ def finalize_mp4(silent_mp4: Path, audio_m4a: Path, out_mp4: Path) -> None:
     )
 
 
-def make_caption(diff_label: str, hook_line: str, question: str, due_label: str, hashtags: list[str]) -> str:
-    tag_line = " ".join(f"#{t}" for t in hashtags + ["zihindosyasi"])
+def make_caption(diff_label: str, hook_line: str, send_hook: str, due_label: str, hashtags: list[str]) -> str:
+    # Instagram Aralık 2025 kuralı: en fazla 5 hedefli hashtag (marka etiketi dahil)
+    clean_tags: list[str] = []
+    for t in ["zihindosyasi"] + hashtags:
+        t_clean = re.sub(r"[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ]", "", t).lower()
+        if t_clean and t_clean not in clean_tags:
+            clean_tags.append(t_clean)
+        if len(clean_tags) == 5:
+            break
+    tag_line = " ".join(f"#{t}" for t in clean_tags)
     return (
-        f"[{diff_label}] {hook_line}\n\n"
-        f"{question}\n"
-        f"⏱️ Çözüm kartı saat {due_label} gibi Story'de! Kaçırmamak için takip et.\n\n"
+        f"{hook_line}\n\n"
+        f"{send_hook}\n"
+        f"⏱️ [{diff_label}] Çözüm {due_label} gibi Story'de.\n\n"
         f"{tag_line}"
     )
 
 
-# ---------------- OYUN 1: NESNEYİ YAKALA ----------------
+# ---------------- OYUN 1: RENK TUZAĞI (STROOP — YENİ VİRAL MOD) ----------------
+
+def build_game_stroop(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -> dict:
+    theme, ep, rng, tmp_dir = ctx["theme"], ctx["episode"], ctx["rng"], ctx["tmp_dir"]
+    bg_video, bg_frame, use_vbg = ctx["bg_video"], ctx["bg_frame"], ctx["use_vbg"]
+    hide_ans, due_label, diff_label = ctx["hide_answer"], ctx["due_label"], ctx["diff_label"]
+    voice_profile, sfx_style, send_hook = ctx["voice_profile"], ctx["sfx_style"], ctx["send_hook"]
+
+    color_items = list(OBJ_COLORS.items())
+    target_name, target_rgb = choose_fresh(color_items, lambda x: x[0], "STROOP", ctx["recent_variants"], rng)
+    other_cols = [(n, c) for n, c in color_items if n != target_name]
+
+    n_items = rng.randint(10, 12)
+    target_count = rng.randint(3, 5)
+    slots = ["T"] * target_count + ["D"] * (n_items - target_count)
+    rng.shuffle(slots)
+
+    sequence: list[tuple[str, str, tuple[int, int, int], bool]] = []
+    # (yazı_metni, gerçek_mürekkep_adı, gerçek_mürekkep_rgb, hedef_mi)
+    for k in slots:
+        if k == "T":
+            word_name = rng.choice(other_cols)[0]  # Klasik tuzak: yazı farklı, renk hedef!
+            sequence.append((word_name, target_name, target_rgb, True))
+        else:
+            ink_name, ink_rgb = rng.choice(other_cols)
+            # Tuzakların yarısında kelime HEDEF rengin adını taşır!
+            if rng.random() < 0.55:
+                word_name = target_name
+            else:
+                word_name = rng.choice([n for n, _ in color_items if n != ink_name])
+            sequence.append((word_name, ink_name, ink_rgb, False))
+
+    opt_set = _make_four_options(target_count, min_val=1, max_val=min(8, n_items - 1))
+    labels, correct_idx = ["A", "B", "C", "D"], opt_set.index(target_count)
+    hit_nums = [i + 1 for i, item in enumerate(sequence) if item[3]]
+
+    def preview_fn(c_img: Image.Image, c_draw: ImageDraw.ImageDraw):
+        sample_word = other_cols[0][0]
+        c_draw.rounded_rectangle([140, 825, W - 140, 1140], radius=30, fill=(12, 16, 28, 240), outline=target_rgb, width=7)
+        draw_centered_text(c_draw, sample_word, y_center=982, font_size=148, font_kind="display", fill=target_rgb, max_width=720, stroke_w=5, stroke_fill=(6, 8, 18))
+        draw_pill(c_draw, f"YAZIYI DEĞİL · {target_name} RENGİ SAY", y_center=1215, font_size=30, bg=target_rgb, fg=(10, 14, 24), pad_x=28, pad_y=10, radius=14)
+
+    render_cover_frame(theme, ep, bg_frame, "RENK TUZAĞI", ["BEYNİN", "YANACAK!"], f"{target_name} RENGİ SAY", preview_fn, out_cover)
+
+    def draw_flash_frame(t_s: float, idx: int | None, word_txt: str, ink_rgb: tuple, sub_txt: str, badge_txt: str, prog: float, pop_scale: float = 1.0) -> Image.Image:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
+        draw_header(d, theme, badge_txt, ep, f"{target_name} RENGİ SAY!", sub_txt, urgent=(prog < 0.25))
+        d.rounded_rectangle([72, 480, W - 72, 1340], radius=36, fill=_rgba(theme["panel"], 172), outline=theme["panel_border"], width=5)
+
+        draw_pill(d, f"HEDEF RENK: {target_name}", y_center=558, font_size=34, bg=target_rgb, fg=(10, 14, 24), pad_x=32, pad_y=10, radius=14)
+
+        if idx is not None:
+            pad_dyn = int(18 * (1.0 - pop_scale))
+            d.rounded_rectangle([120 + pad_dyn, 650 + pad_dyn, W - 120 - pad_dyn, 1140 - pad_dyn], radius=32, fill=(10, 14, 26, 242), outline=theme["accent"], width=7)
+            draw_centered_text(d, word_txt, y_center=895, font_size=int(156 * max(0.82, pop_scale)), font_kind="display", fill=ink_rgb, max_width=760, stroke_w=5, stroke_fill=(4, 6, 12))
+            draw_pill(d, f"#{idx + 1}", y_center=708, x_center=190, font_size=30, bg=_rgba(theme["panel"], 235), fg=theme["muted"], pad_x=16, pad_y=6, radius=10)
+        else:
+            d.rounded_rectangle([120, 650, W - 120, 1140], radius=32, fill=(10, 14, 26, 220), outline=_rgba(theme["grid_dot"], 230), width=4)
+            draw_centered_text(d, "•", y_center=895, font_size=120, font_kind="display", fill=theme["muted"])
+
+        # Alt ilerleme noktaları
+        spacing = min(62, 820 // max(1, n_items))
+        x_start = W / 2 - ((n_items - 1) * spacing) / 2
+        cur_i = idx if idx is not None else -1
+        for k in range(n_items):
+            cx = x_start + k * spacing
+            col_dot = theme["accent"] if k == cur_i else (_rgba(theme["ok"], 210) if k < cur_i else _rgba(theme["grid_dot"], 200))
+            r = 14 if k == cur_i else 10
+            d.ellipse([cx - r, 1240 - r, cx + r, 1240 + r], fill=col_dot)
+
+        draw_footer(d, theme, "YAZIYI DEĞİL, RENGİ SAY!", progress=prog)
+        return fr
+
+    silent_mp4 = tmp_dir / "silent.mp4"
+    vw = VideoWriter(silent_mp4, tmp_dir / "ff.log", bg_video)
+
+    # 0.0s anında canlı başlangıç (0.6s hızlı giriş)
+    for fi in range(18):
+        p = ease_out_back(fi / 17.0)
+        vw.write(draw_flash_frame(vw.frames / FPS, None, "", target_rgb, "Yazıyı okuma, sadece rengi say!", diff_label, 1.0, p))
+
+    flash_cues: list[tuple[str, float]] = [("go", vw.frames / FPS)]
+    show_frames, gap_frames = 20, 3
+    total_seq_frames = n_items * (show_frames + gap_frames)
+    elapsed_f = 0
+    for idx, (word_name, _, ink_rgb, _) in enumerate(sequence):
+        flash_cues.append(("pop", vw.frames / FPS))
+        for sf in range(show_frames):
+            prog = 1.0 - (elapsed_f + sf) / total_seq_frames
+            pop = ease_out_back(min(1.0, (sf + 1) / 4.0))
+            vw.write(draw_flash_frame(vw.frames / FPS, idx, word_name, ink_rgb, f"KART {idx + 1} / {n_items}", "RENK TUZAĞI", prog, pop))
+        elapsed_f += show_frames
+        for gf in range(gap_frames):
+            prog = 1.0 - (elapsed_f + gf) / total_seq_frames
+            vw.write(draw_flash_frame(vw.frames / FPS, None, "", target_rgb, "DİKKAT...", "RENK TUZAĞI", prog, 1.0))
+        elapsed_f += gap_frames
+
+    def draw_stroop_options(t_s: float, show_answer: bool, mystery_end: bool = False) -> Image.Image:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
+        title_txt = f"TAM {target_count} KEZ!" if show_answer else f"KAÇ KEZ {target_name}?"
+        sub_txt = f"Kartlar: {', '.join(f'#{n}' for n in hit_nums)}" if show_answer else (f"Çözüm {due_label} Story'de!" if mystery_end else "Yazıya değil renge göre seç!")
+        badge_txt = "ÇÖZÜM" if show_answer else ("YORUMA YAZ" if mystery_end else "SON KARAR")
+        draw_header(d, theme, badge_txt, ep, title_txt, sub_txt)
+        d.rounded_rectangle([68, 480, W - 68, 1340], radius=36, fill=_rgba(theme["panel"], 186), outline=theme["ok"] if show_answer else theme["panel_border"], width=6)
+        for i, (cx, cy) in enumerate(((320, 690), (760, 690), (320, 910), (760, 910))):
+            is_ok = show_answer and i == correct_idx
+            d.rounded_rectangle([cx - 185, cy - 82, cx + 185, cy + 82], radius=24, fill=theme["ok"] if is_ok else _rgba(theme["bg1"], 224), outline=theme["ok"] if is_ok else theme["grid_dot"], width=6)
+            draw_centered_text(d, f"{labels[i]})  {opt_set[i]}", y_center=cy, x_center=cx, font_size=66, font_kind="display", fill=(10, 18, 16) if is_ok else theme["text"])
+        if show_answer:
+            draw_pill(d, f"DOĞRU ŞIK: {labels[correct_idx]}) {target_count}", y_center=1150, font_size=42, bg=theme["ok"], fg=(10, 18, 16), pad_x=40, pad_y=14, radius=18)
+        else:
+            draw_pill(d, f"ŞIKKINI YAZ · ÇÖZÜM {due_label}" if mystery_end else "A, B, C, D?", y_center=1150, font_size=38, bg=theme["accent"], fg=(10, 14, 24), pad_x=36, pad_y=14, radius=18)
+        draw_footer(d, theme, "Bunu arkadaşına at, kaçıracak!" if show_answer else "Hangi şık? Yorumda bırak!")
+        return fr
+
+    guess_t = vw.frames / FPS
+    if hide_ans:
+        for _ in range(90):
+            vw.write(draw_stroop_options(vw.frames / FPS, False, mystery_end=True))
+        cues_end = [("tick", guess_t + 0.7), ("tick", guess_t + 1.7), ("whoosh", guess_t + 2.5)]
+        tts_tail = [(f"Kaç kez {tr_lower(target_name)} renk geçti? Şıkkını yoruma yaz, çözüm hikayede!", guess_t + 0.05)]
+    else:
+        for _ in range(72):
+            vw.write(draw_stroop_options(vw.frames / FPS, False))
+        rev_t = vw.frames / FPS
+        for _ in range(60):
+            vw.write(draw_stroop_options(vw.frames / FPS, True))
+        cues_end = [("tick", guess_t + 0.7), ("tick", guess_t + 1.5), ("reveal", rev_t)]
+        tts_tail = [
+            (f"Kaç kez {tr_lower(target_name)} renk? Tahminini tut!", guess_t + 0.05),
+            (f"Doğru cevap {target_count} kez!", rev_t + 0.05),
+        ]
+    total_dur = vw.close()
+
+    # Çözüm Story: Tüm kartların gerçek yazı rengini numaralı göster
+    sol_img, sd = render_solution_story_base(theme, ep, bg_frame, f"{target_name} RENK: {target_count} KEZ ({labels[correct_idx]})")
+    sd.rounded_rectangle([64, 468, W - 64, 1340], radius=34, fill=_rgba(theme["panel"], 214), outline=theme["ok"], width=7)
+    cw, ch, g = 212, 224, 14
+    gx0 = (W - (4 * cw + 3 * g)) // 2
+    gy0 = 516
+    for i, (w_name, ink_name, ink_rgb, is_hit) in enumerate(sequence):
+        r, c = divmod(i, 4)
+        bx = gx0 + c * (cw + g)
+        by = gy0 + r * (ch + g)
+        sd.rounded_rectangle(
+            [bx, by, bx + cw, by + ch],
+            radius=20,
+            fill=(18, 66, 56, 240) if is_hit else (12, 16, 28, 220),
+            outline=theme["ok"] if is_hit else _rgba(theme["grid_dot"], 190),
+            width=8 if is_hit else 3,
+        )
+        draw_pill(sd, f"#{i + 1}", y_center=by + 30, x_center=bx + 42, font_size=22, bg=theme["ok"] if is_hit else theme["panel"], fg=(10, 18, 16) if is_hit else theme["muted"], pad_x=10, pad_y=3, radius=8)
+        draw_centered_text(sd, w_name, y_center=by + ch / 2 + 6, x_center=bx + cw / 2, font_size=40, font_kind="display", fill=ink_rgb, max_width=cw - 24, stroke_w=2, stroke_fill=(4, 6, 12))
+        if is_hit:
+            draw_pill(sd, "DOĞRU", y_center=by + ch - 28, x_center=bx + cw // 2, font_size=20, bg=theme["ok"], fg=(10, 18, 16), pad_x=14, pad_y=3, radius=8)
+    draw_centered_text(sd, f"Sadece {tr_lower(target_name)} yazı rengi olanlar sayıldı", y_center=1440, font_size=36, font_kind="bold", fill=theme["ok"], stroke_w=3, stroke_fill=(6, 8, 18))
+    sol_img.convert("RGB").save(out_sol, "JPEG", quality=94)
+
+    sfx_wav, audio_m4a = tmp_dir / "sfx.wav", tmp_dir / "audio.m4a"
+    build_arcade_sfx_wav(total_dur, flash_cues + cues_end, sfx_wav, style_idx=sfx_style)
+    mix_audio(sfx_wav, [(f"Yazıyı okuma! Sadece {tr_lower(target_name)} rengi say! Başladı!", 0.08)] + tts_tail, audio_m4a, tmp_dir, voice_profile)
+    finalize_mp4(silent_mp4, audio_m4a, out_mp4)
+
+    return {
+        "game_type": "STROOP",
+        "variant": target_name,
+        "first_comment": f"A, B, C, D? Yazıya kanmadan {tr_lower(target_name)} rengi kaç kez gördün? Tahminini yaz! 🎨",
+        "caption": make_caption(
+            diff_label,
+            f"🧠 Yazıyı DEĞİL, sadece {target_name} yazı rengini say! Beynin kaçıncı kartta yandı?",
+            send_hook,
+            due_label,
+            ["renktuzagi", "strooptesti", "beyinoyunu", "dikkattesti"],
+        ),
+    }
+
+
+# ---------------- OYUN 2: HAFIZA ŞOKU (MEMORY — YENİ VİRAL MOD) ----------------
+
+def build_game_memory(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -> dict:
+    theme, ep, rng, tmp_dir = ctx["theme"], ctx["episode"], ctx["rng"], ctx["tmp_dir"]
+    bg_video, bg_frame, use_vbg = ctx["bg_video"], ctx["bg_frame"], ctx["use_vbg"]
+    hide_ans, due_label, diff_label = ctx["hide_answer"], ctx["due_label"], ctx["diff_label"]
+    voice_profile, sfx_style, send_hook = ctx["voice_profile"], ctx["sfx_style"], ctx["send_hook"]
+
+    catalog = [
+        ("car", (255, 72, 92), (255, 224, 0), "normal", "flip", "Yönü değişti"),
+        ("robot", (0, 222, 255), (255, 214, 10), "normal", "wink", "Göz kırptı"),
+        ("padlock", (255, 206, 0), (255, 255, 255), "normal", "open", "Kilit açıldı"),
+        ("rocket", (255, 118, 40), (255, 232, 62), "normal", "no_flame", "Alev kayboldu"),
+        ("crown", (255, 206, 0), (255, 72, 110), "normal", "missing_jewel", "Taşı kayboldu"),
+        ("arrow", (0, 236, 152), (255, 255, 255), "a_0", "a_180", "Ters döndü"),
+        ("clock", (192, 118, 255), (255, 255, 255), "t_3_0", "t_9_0", "Saat değişti"),
+        ("diamond", (0, 216, 255), (255, 255, 255), "normal", None, "Rengi değişti"),
+        ("star", (255, 218, 12), (255, 255, 255), "normal", None, "Rengi değişti"),
+        ("key", (255, 186, 0), (255, 255, 255), "normal", None, "Rengi değişti"),
+    ]
+    rng.shuffle(catalog)
+    picked = catalog[:9]
+    changed_idx = rng.randint(0, 8)
+    alt_pool = list(OBJ_COLORS.values())
+
+    before_items = [(k, c, a, va) for k, c, a, va, _, _ in picked]
+    after_items = list(before_items)
+    ck, cc, ca, cva, cvb, cdesc = picked[changed_idx]
+    if cvb and rng.random() < 0.55:
+        after_items[changed_idx] = (ck, cc, ca, cvb)
+        sol_desc = cdesc
+    else:
+        new_c = _pick_distinct_color(cc, alt_pool)
+        after_items[changed_idx] = (ck, new_c, ca, cva)
+        sol_desc = "Rengi değişti"
+
+    win_num = changed_idx + 1
+    ex_num = "7" if win_num != 7 else "4"
+
+    def preview_fn(c_img: Image.Image, c_draw: ImageDraw.ImageDraw):
+        for idx in range(9):
+            rr, cc_i = divmod(idx, 3)
+            cx = 540 + (cc_i - 1) * 186
+            cy = 1025 + (rr - 1) * 155
+            c_draw.rounded_rectangle([cx - 76, cy - 66, cx + 76, cy + 66], radius=22, fill=_rgba(theme["bg1"], 230), outline=theme["accent"] if idx == 4 else theme["grid_dot"], width=5 if idx == 4 else 3)
+            if idx == 4:
+                draw_centered_text(c_draw, "?", y_center=cy, x_center=cx, font_size=90, font_kind="display", fill=theme["accent"])
+            else:
+                it = before_items[idx]
+                paste_center(c_img, get_sprite(it[0], 112, it[1], it[3], it[2]), cx, cy)
+
+    render_cover_frame(theme, ep, bg_frame, "HAFIZA ŞOKU", ["HANGİSİ", "DEĞİŞTİ?"], "4 SANİYEN VAR", preview_fn, out_cover)
+
+    def draw_mem_grid(img_c: Image.Image, d_c: ImageDraw.ImageDraw, items: list, reveal: bool = False, urgent: bool = False, panel_alpha: int = 178):
+        border_col = theme["ok"] if reveal else (theme["danger"] if urgent else theme["panel_border"])
+        d_c.rounded_rectangle([96, 480, W - 96, 1344], radius=34, fill=_rgba(theme["panel"], panel_alpha), outline=border_col, width=7 if (reveal or urgent) else 5)
+        cell, gap = 246, 24
+        x0 = (W - (3 * cell + 2 * gap)) // 2
+        y0 = 516
+        for idx, (k, c, a, v) in enumerate(items):
+            r, col_i = divmod(idx, 3)
+            bx, by = x0 + col_i * (cell + gap), y0 + r * (cell + gap)
+            is_chg = reveal and idx == changed_idx
+            d_c.rounded_rectangle(
+                [bx, by, bx + cell, by + cell],
+                radius=26,
+                fill=(18, 66, 56, 242) if is_chg else _rgba(theme["bg1"], 224),
+                outline=theme["ok"] if is_chg else _rgba(theme["grid_dot"], 235),
+                width=9 if is_chg else 4,
+            )
+            draw_pill(d_c, str(idx + 1), y_center=by + 30, x_center=bx + 36, font_size=26, bg=theme["ok"] if is_chg else _rgba(theme["panel"], 238), fg=(10, 18, 16) if is_chg else theme["accent"], pad_x=12, pad_y=4, radius=10)
+            paste_center(img_c, get_sprite(k, 164, c, v, a), bx + cell / 2, by + cell / 2 + 8, 1.0 if (not reveal or is_chg) else 0.42)
+
+    silent_mp4 = tmp_dir / "silent.mp4"
+    vw = VideoWriter(silent_mp4, tmp_dir / "ff.log", bg_video)
+
+    # 0.0s'de tablo zaten ekranda — 4 saniye hafıza sayacı
+    go_t = 0.0
+    mem_frames = 120
+    for i in range(mem_frames):
+        sec_left = 4 - (i // 30)
+        prog = 1.0 - i / mem_frames
+        urgent = sec_left <= 1
+        fr, d = new_frame_canvas(theme, ep, use_vbg, vw.frames / FPS)
+        draw_header(d, theme, diff_label if not urgent else "DİKKAT!", ep, "AKLINDA TUT!", f"EZBERLEME SÜRESİ: {sec_left} SN", urgent=urgent)
+        draw_mem_grid(fr, d, before_items, reveal=False, urgent=urgent)
+        draw_footer(d, theme, "Tüm kutulara ve renklerine dikkat!", progress=prog)
+        vw.write(fr)
+
+    # Kısa perde geçişi (0.9 sn)
+    wipe_t = vw.frames / FPS
+    for i in range(27):
+        fr, d = new_frame_canvas(theme, ep, use_vbg, vw.frames / FPS)
+        draw_header(d, theme, "HAFIZA ŞOKU", ep, "1 KUTU DEĞİŞTİ!", "Gözünü aç, farkı bul!")
+        d.rounded_rectangle([96, 480, W - 96, 1344], radius=34, fill=_rgba(theme["accent"], 240 if (i % 6 < 3) else 205), outline=(255, 255, 255), width=8)
+        draw_centered_text(d, "HANGİSİ DEĞİŞTİ?", y_center=900, font_size=82, font_kind="display", fill=(10, 14, 24), max_width=760)
+        draw_footer(d, theme, "Dikkat... açılıyor!")
+        vw.write(fr)
+
+    # Değişmiş 3x3 (4 sn)
+    after_t = vw.frames / FPS
+    after_frames = 120
+    for i in range(after_frames):
+        sec_left = 4 - (i // 30)
+        prog = 1.0 - i / after_frames
+        fr, d = new_frame_canvas(theme, ep, use_vbg, vw.frames / FPS)
+        draw_header(d, theme, "HANGİSİ?", ep, "DEĞİŞEN KUTUYU BUL!", f"KALAN SÜRE: {sec_left} SN", urgent=(sec_left <= 1))
+        draw_mem_grid(fr, d, after_items, reveal=False, urgent=(sec_left <= 1))
+        draw_footer(d, theme, f"Sadece rakamı yaz (Ör: {ex_num})", progress=prog)
+        vw.write(fr)
+
+    end_t = vw.frames / FPS
+    if hide_ans:
+        for _ in range(78):
+            fr, d = new_frame_canvas(theme, ep, use_vbg, vw.frames / FPS)
+            draw_header(d, theme, "YORUMA YAZ", ep, "BULDUN MU?", f"Çözüm saat {due_label} Story'de!")
+            draw_mem_grid(fr, d, after_items, reveal=False)
+            draw_footer(d, theme, f"Kutu no yaz (Ör: {ex_num})", progress=0.0)
+            vw.write(fr)
+        cues_end = [("whoosh", end_t)]
+        tts_tail = [("Hangi kutu değişti? Rakamını yoruma yaz! Çözüm birazdan hikayede!", end_t + 0.05)]
+    else:
+        for _ in range(72):
+            fr, d = new_frame_canvas(theme, ep, use_vbg, vw.frames / FPS)
+            draw_header(d, theme, "ÇÖZÜM", ep, f"KUTU #{win_num} DEĞİŞTİ!", sol_desc)
+            draw_mem_grid(fr, d, after_items, reveal=True)
+            draw_footer(d, theme, "Geri sarmadan bildin mi?")
+            vw.write(fr)
+        cues_end = [("reveal", end_t)]
+        tts_tail = [(f"Değişen kutu {win_num} numara! Geri sarmadan bildin mi?", end_t + 0.05)]
+
+    total_dur = vw.close()
+
+    # Çözüm Story: 3x3 vurgulu + altta ÖNCE -> SONRA karşılaştırma kutusu
+    sol_img, sd = render_solution_story_base(theme, ep, bg_frame, f"DEĞİŞEN KUTU: #{win_num} ({sol_desc})")
+    draw_mem_grid(sol_img, sd, after_items, reveal=True, panel_alpha=214)
+    # Alt mini ÖNCE -> SONRA
+    b_it, a_it = before_items[changed_idx], after_items[changed_idx]
+    sd.rounded_rectangle([140, 1378, 450, 1528], radius=22, fill=_rgba(theme["bg1"], 236), outline=theme["accent2"], width=4)
+    sd.rounded_rectangle([630, 1378, 940, 1528], radius=22, fill=_rgba(theme["bg1"], 236), outline=theme["ok"], width=5)
+    draw_pill(sd, "ÖNCE", y_center=1378, x_center=295, font_size=22, bg=theme["accent2"], fg=(10, 14, 24), pad_x=16, pad_y=3, radius=8)
+    draw_pill(sd, "SONRA", y_center=1378, x_center=785, font_size=22, bg=theme["ok"], fg=(10, 18, 16), pad_x=16, pad_y=3, radius=8)
+    paste_center(sol_img, get_sprite(b_it[0], 112, b_it[1], b_it[3], b_it[2]), 295, 1456)
+    paste_center(sol_img, get_sprite(a_it[0], 112, a_it[1], a_it[3], a_it[2]), 785, 1456)
+    draw_centered_text(sd, "→", y_center=1456, x_center=540, font_size=64, font_kind="display", fill=theme["accent"])
+    sol_img.convert("RGB").save(out_sol, "JPEG", quality=94)
+
+    sfx_wav, audio_m4a = tmp_dir / "sfx.wav", tmp_dir / "audio.m4a"
+    cues = [("go", go_t)] + [("tick", go_t + s) for s in range(4)] + [("whoosh", wipe_t)] + [("tick", after_t + s) for s in range(4)] + cues_end
+    build_arcade_sfx_wav(total_dur, cues, sfx_wav, style_idx=sfx_style)
+    mix_audio(sfx_wav, [("Hafıza şoku! Dört saniye ezberle!", 0.05), ("Bir tanesi değişti! Hangisi?", wipe_t + 0.05)] + tts_tail, audio_m4a, tmp_dir, voice_profile)
+    finalize_mp4(silent_mp4, audio_m4a, out_mp4)
+
+    return {
+        "game_type": "MEMORY",
+        "variant": f"{ck}_{sol_desc[:6]}",
+        "first_comment": f"Geri sarmadan bulanlar sadece rakamı yazsın (örn: {ex_num})! 🧠 Kaç saniyede gördün?",
+        "caption": make_caption(
+            diff_label,
+            "🧠 4 saniyede ezberle! Perde kalkınca TEK bir kutu değişti — hangisi? (1–9)",
+            send_hook,
+            due_label,
+            ["hafizatesti", "hafizaoyunu", "dikkattesti", "gorselzeka"],
+        ),
+    }
+
+
+# ---------------- OYUN 3: NESNEYİ YAKALA (0.0s ANINDA HAREKET) ----------------
 
 def build_game_catch(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -> dict:
     theme, ep, rng, tmp_dir = ctx["theme"], ctx["episode"], ctx["rng"], ctx["tmp_dir"]
     bg_video, bg_frame, use_vbg = ctx["bg_video"], ctx["bg_frame"], ctx["use_vbg"]
     hide_ans, due_label, diff_label = ctx["hide_answer"], ctx["due_label"], ctx["diff_label"]
+    voice_profile, sfx_style, send_hook = ctx["voice_profile"], ctx["sfx_style"], ctx["send_hook"]
 
     targets = [
         ("car", "SPOR ARABAYI", "ARABAYI", (255, 72, 92), (255, 224, 0), "arabayakala"),
@@ -1119,28 +1590,18 @@ def build_game_catch(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
         paste_center(c_img, sprite, cx + 150, cy, 1.0)
         draw_centered_text(c_draw, "<<<", y_center=cy, x_center=cx - 230, font_size=60, font_kind="display", fill=theme["accent2"])
 
-    cover_img = render_cover_frame(theme, ep, bg_frame, diff_label, [short_label, "YAKALA!"], "TAM ORTADA DURDUR", preview_fn, out_cover)
+    render_cover_frame(theme, ep, bg_frame, diff_label, [short_label, "YAKALA!"], "TAM ORTADA DURDUR", preview_fn, out_cover)
 
-    def draw_track_frame(
-        title: str,
-        sub: str,
-        badge_txt: str,
-        obj_x: float | None,
-        trail: list,
-        locked: bool = False,
-        mystery_center: bool = False,
-        footer_hint: str = "",
-        prog: float | None = None,
-    ) -> Image.Image:
-        fr, d = new_frame_canvas(theme, ep, use_vbg)
-        draw_header(d, theme, badge_txt, ep, title, sub)
-        d.rounded_rectangle([72, 570, W - 72, 1270], radius=38, fill=_rgba(theme["panel"], 192), outline=theme["panel_border"], width=5)
+    def draw_track_frame(t_s: float, title: str, sub: str, badge_txt: str, obj_x: float | None, trail: list, locked: bool = False, mystery_center: bool = False, footer_hint: str = "", prog: float | None = None, urgent: bool = False) -> Image.Image:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
+        draw_header(d, theme, badge_txt, ep, title, sub, urgent=urgent)
+        d.rounded_rectangle([72, 570, W - 72, 1270], radius=38, fill=_rgba(theme["panel"], 172), outline=theme["danger"] if urgent else theme["panel_border"], width=6 if urgent else 5)
         cy = 920
         d.rounded_rectangle([118, cy - 12, W - 118, cy + 12], radius=12, fill=_rgba(theme["bg1"], 215))
         for lx in range(150, W - 150, 72):
             d.rectangle([lx, cy - 3, lx + 34, cy + 3], fill=_rgba(theme["grid_dot"], 230))
-        frame_col = theme["ok"] if locked else theme["accent"]
-        d.rounded_rectangle([540 - 142, cy - 142, 540 + 142, cy + 142], radius=32, fill=_rgba(theme["bg1"], 220), outline=frame_col, width=8)
+        frame_col = theme["ok"] if locked else (theme["danger"] if urgent else theme["accent"])
+        d.rounded_rectangle([540 - 142, cy - 142, 540 + 142, cy + 142], radius=32, fill=_rgba(theme["bg1"], 220), outline=frame_col, width=9)
         if mystery_center:
             draw_centered_text(d, "?", y_center=cy, x_center=540, font_size=148, font_kind="display", fill=theme["accent"])
         elif not locked:
@@ -1158,35 +1619,37 @@ def build_game_catch(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
 
     silent_mp4 = tmp_dir / "silent.mp4"
     vw = VideoWriter(silent_mp4, tmp_dir / "ff.log", bg_video)
-    vw.write(cover_img, repeat=6)
-    vw.write(draw_track_frame(f"{full_label} YAKALA!", "Çerçeveye tam oturduğunda ekrana dokun!", diff_label, 210, [], footer_hint="1. TUR BAŞLIYOR..."), repeat=54)
 
-    r1_t = vw.frames / FPS
-    r1_frames = 120
+    # 0.0 saniyeden itibaren nesne hareket ediyor!
+    r1_frames = 96
     for i in range(r1_frames):
         t = i / FPS
-        ox = 540 + 320 * math.sin(2 * math.pi * 0.68 * t - math.pi / 2)
-        ox_prev = 540 + 320 * math.sin(2 * math.pi * 0.68 * (t - 0.032) - math.pi / 2)
-        vw.write(draw_track_frame(f"{short_label} YAKALA!", "1. TUR · ISINMA HIZI", "1. TUR", ox, [(ox_prev, 0.25)], footer_hint="Ekrana dokun ve durdur!", prog=1.0 - i / r1_frames))
+        ox = 540 + 320 * math.sin(2 * math.pi * 0.72 * t - 0.5)
+        ox_prev = 540 + 320 * math.sin(2 * math.pi * 0.72 * (t - 0.03) - 0.5)
+        vw.write(draw_track_frame(t, f"{short_label} YAKALA!", "1. TUR · EKRANA DOKUN!", "1. TUR", ox, [(ox_prev, 0.25)], footer_hint="Tam ortada durdur!", prog=1.0 - i / r1_frames))
 
     mid_t = vw.frames / FPS
-    vw.write(draw_track_frame("HIZLANIYOR!", "2. TURDA HIZ İKİ KATINA ÇIKIYOR", "2. TUR · ZOR", 540, [], footer_hint="Hazır ol, başla!"), repeat=42)
+    for i in range(24):
+        vw.write(draw_track_frame(vw.frames / FPS, "HIZ İKİ KATINA!", "2. TUR · TURBO MOD", "TURBO!", 540 + 260 * math.sin(i * 0.45), [], footer_hint="Hazır ol!", urgent=True))
 
-    r2_frames = 162
+    r2_frames = 126
     for i in range(r2_frames):
         t = i / FPS
-        ox = 540 + 330 * math.sin(2 * math.pi * 1.16 * t + 0.35)
+        freq = 1.24 + 0.14 * math.sin(t * 2.5)
+        ox = 540 + 335 * math.sin(2 * math.pi * freq * t + 0.35)
         trail = [
-            (540 + 330 * math.sin(2 * math.pi * 1.16 * (t - 0.025) + 0.35), 0.35),
-            (540 + 330 * math.sin(2 * math.pi * 1.16 * (t - 0.050) + 0.35), 0.18),
+            (540 + 335 * math.sin(2 * math.pi * freq * (t - 0.024) + 0.35), 0.38),
+            (540 + 335 * math.sin(2 * math.pi * freq * (t - 0.048) + 0.35), 0.20),
         ]
-        vw.write(draw_track_frame(f"{short_label} YAKALA!", "2. TUR · HIZLI MOD", "HIZLI MOD", ox, trail, footer_hint="TAM ORTADA DURDUR!", prog=1.0 - i / r2_frames))
+        vw.write(draw_track_frame(vw.frames / FPS, f"{short_label} YAKALA!", "2. TUR · TURBO HIZ", "TURBO MOD", ox, trail, footer_hint="TAM ORTADA DURDUR!", prog=1.0 - i / r2_frames, urgent=(i > r2_frames * 0.65)))
 
     rev_t = vw.frames / FPS
     if hide_ans:
-        vw.write(draw_track_frame("YAKALADIN MI?", "Kaçıncı denemede tam ortada durdu?", "YORUMA YAZ", None, [], mystery_center=True, footer_hint="1. denemede yapanlar '1' yazsın!"), repeat=96)
+        for _ in range(72):
+            vw.write(draw_track_frame(vw.frames / FPS, "YAKALADIN MI?", "Kaçıncı denemede oturdu?", "YORUMA YAZ", None, [], mystery_center=True, footer_hint="1. denemede yapanlar '1' yazsın!"))
     else:
-        vw.write(draw_track_frame("İŞTE TAM O AN!", "Bu karede durdurabildin mi?", "ÇÖZÜM", 540, [], locked=True, footer_hint="İlk seferde olduysa yoruma '1' yaz!"), repeat=108)
+        for _ in range(66):
+            vw.write(draw_track_frame(vw.frames / FPS, "TAM O AN!", "Kaçıncı denemede durdurdun?", "ÇÖZÜM", 540, [], locked=True, footer_hint="Tek seferde olduysa '1' yaz!"))
     total_dur = vw.close()
 
     sol_img, sd = render_solution_story_base(theme, ep, bg_frame, "TAM O AN BU KAREYDİ!")
@@ -1198,13 +1661,13 @@ def build_game_catch(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
     sol_img.convert("RGB").save(out_sol, "JPEG", quality=94)
 
     sfx_wav, audio_m4a = tmp_dir / "sfx.wav", tmp_dir / "audio.m4a"
-    build_arcade_sfx_wav(total_dur, [("go", r1_t), ("whoosh", mid_t), ("tick", mid_t + 0.4), ("tick", mid_t + 0.9), ("go", mid_t + 1.4), ("reveal", rev_t)], sfx_wav)
-    end_tts = "Kaçıncı denemede yakaladın? Yorumda yaz! Çözüm birazdan hikayede!" if hide_ans else "İşte tam o an! Yakalayabildin mi?"
+    build_arcade_sfx_wav(total_dur, [("go", 0.05), ("whoosh", mid_t), ("go", mid_t + 0.78), ("reveal", rev_t)], sfx_wav, style_idx=sfx_style)
+    end_tts = "Kaçıncı denemede yakaladın? Yorumda yaz!" if hide_ans else "İşte tam o an! Kaçıncı denemede oldu?"
     mix_audio(sfx_wav, [
-        (f"Refleks testi! {tr_lower(full_label)} tam çerçeveye oturduğunda ekranı durdur!", 0.25),
-        ("İkinci tur hızlanıyor! Hazır ol!", mid_t),
+        (f"{tr_lower(full_label)} tam ortada durdur!", 0.05),
+        ("Turbo mod başladı!", mid_t),
         (end_tts, rev_t + 0.05),
-    ], audio_m4a, tmp_dir)
+    ], audio_m4a, tmp_dir, voice_profile)
     finalize_mp4(silent_mp4, audio_m4a, out_mp4)
 
     return {
@@ -1213,20 +1676,21 @@ def build_game_catch(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
         "first_comment": "Kaçıncı denemede tam ortada durdurdun? İlk seferde yapanlar '1' yazsın! ⚡",
         "caption": make_caption(
             diff_label,
-            f"⚡ {full_label} tam çerçeveye oturduğunda ekranı durdurabiliyor musun?",
-            "Kaçıncı denemede oldu? Yorumda skorunu yaz, arkadaşına gönderip yarışın.",
+            f"⚡ {full_label} tam çerçeveye oturduğunda ekranı durdurabilir misin? (Turbo mod var!)",
+            send_hook,
             due_label,
-            ["reflekstesti", "nesneyiyakala", tag_slug, "dikkatoyunu", "gorseloyun"],
+            ["reflekstesti", "nesneyiyakala", tag_slug, "dikkatoyunu"],
         ),
     }
 
 
-# ---------------- OYUN 2: FARKLIYI BUL (KOORDİNATLI 5x5) ----------------
+# ---------------- OYUN 4: FARKLIYI BUL (KOORDİNATLI 5x5 — ANINDA AKSİYON) ----------------
 
 def build_game_find_odd(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -> dict:
     theme, ep, rng, tmp_dir = ctx["theme"], ctx["episode"], ctx["rng"], ctx["tmp_dir"]
     bg_video, bg_frame, use_vbg = ctx["bg_video"], ctx["bg_frame"], ctx["use_vbg"]
     hide_ans, due_label, diff_label = ctx["hide_answer"], ctx["due_label"], ctx["diff_label"]
+    voice_profile, sfx_style, send_hook = ctx["voice_profile"], ctx["sfx_style"], ctx["send_hook"]
 
     variants = [
         ("padlock", "KİLİDİ", (255, 200, 0), (255, 255, 255), "normal", "open", "Açık kilit"),
@@ -1258,10 +1722,10 @@ def build_game_find_odd(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path
                 else:
                     paste_center(c_img, t_sp, cx, cy)
 
-    cover_img = render_cover_frame(theme, ep, bg_frame, diff_label, ["FARKLIYI", "BUL!"], "8 SANİYEN VAR", preview_fn, out_cover)
+    render_cover_frame(theme, ep, bg_frame, diff_label, ["FARKLIYI", "BUL!"], "7 SANİYEN VAR", preview_fn, out_cover)
 
-    def draw_coord_grid(img_c: Image.Image, d_c: ImageDraw.ImageDraw, reveal: bool, border_col: tuple, panel_alpha: int = 194):
-        d_c.rounded_rectangle([64, 456, W - 64, 1378], radius=34, fill=_rgba(theme["panel"], panel_alpha), outline=border_col, width=6 if reveal else 5)
+    def draw_coord_grid(img_c: Image.Image, d_c: ImageDraw.ImageDraw, reveal: bool, border_col: tuple, panel_alpha: int = 176):
+        d_c.rounded_rectangle([64, 456, W - 64, 1378], radius=34, fill=_rgba(theme["panel"], panel_alpha), outline=border_col, width=7 if reveal else 5)
         cell, gap = 152, 12
         x0, y0 = 158, 516
         for c in range(5):
@@ -1276,74 +1740,82 @@ def build_game_find_odd(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path
             is_odd = idx == odd_idx
             fill_tile = (18, 66, 56, 240) if (reveal and is_odd) else _rgba(theme["bg1"], 224)
             border_tile = theme["ok"] if (reveal and is_odd) else _rgba(theme["grid_dot"], 235)
-            bw = 8 if (reveal and is_odd) else 3
+            bw = 9 if (reveal and is_odd) else 3
             d_c.rounded_rectangle([bx, by, bx + cell, by + cell], radius=20, fill=fill_tile, outline=border_tile, width=bw)
             paste_center(img_c, board_odd_sp if is_odd else board_base_sp, bx + cell / 2, by + cell / 2, 1.0 if (not reveal or is_odd) else 0.42)
 
-    def draw_board_frame(title: str, sub: str, badge_txt: str, reveal: bool = False, footer_hint: str = "", prog: float | None = None) -> Image.Image:
-        fr, d = new_frame_canvas(theme, ep, use_vbg)
-        draw_header(d, theme, badge_txt, ep, title, sub)
-        draw_coord_grid(fr, d, reveal, theme["ok"] if reveal else theme["panel_border"])
+    def draw_board_frame(t_s: float, title: str, sub: str, badge_txt: str, reveal: bool = False, footer_hint: str = "", prog: float | None = None, urgent: bool = False) -> Image.Image:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
+        draw_header(d, theme, badge_txt, ep, title, sub, urgent=urgent)
+        draw_coord_grid(fr, d, reveal, theme["ok"] if reveal else (theme["danger"] if urgent else theme["panel_border"]))
         draw_centered_text(d, f"BULUNCA YORUMA KOORDİNAT YAZ (ÖR: {ex_coord})", y_center=1351, font_size=22, font_kind="bold", fill=theme["muted"])
         draw_footer(d, theme, footer_hint, progress=prog)
         return fr
 
     silent_mp4 = tmp_dir / "silent.mp4"
     vw = VideoWriter(silent_mp4, tmp_dir / "ff.log", bg_video)
-    vw.write(cover_img, repeat=6)
-    vw.write(draw_board_frame("FARKLIYI BUL!", f"25 görselden sadece 1 farklı {tr_lower(target_word)} bul", diff_label, footer_hint="Hazır mısın? Süre başlıyor...", prog=1.0), repeat=54)
+
+    # 0.0s'de tahta doğrudan ekranda! 0.5s hızlı hook + 7s sayaç
+    for _ in range(15):
+        vw.write(draw_board_frame(vw.frames / FPS, f"FARKLI {target_word} BUL!", "25 görselden sadece 1 tanesi farklı", diff_label, footer_hint=f"Koordinatı yaz (Ör: {ex_coord})", prog=1.0))
 
     count_t = vw.frames / FPS
-    for step in range(8):
-        p = 1.0 - (step + 0.5) / 8.0
-        vw.write(draw_board_frame(f"FARKLI {target_word} BUL!", f"KALAN SÜRE: {8 - step} SN", "FARKLIYI BUL", footer_hint=f"Koordinatı yoruma yaz (Ör: {ex_coord})", prog=p), repeat=30)
+    for step in range(7):
+        sec_left = 7 - step
+        urgent = sec_left <= 2
+        for fi in range(30):
+            p = 1.0 - (step + fi / 30.0) / 7.0
+            pulse_urg = urgent and (fi % 15 < 8)
+            vw.write(draw_board_frame(vw.frames / FPS, f"FARKLI {target_word} BUL!", f"KALAN SÜRE: {sec_left} SN", "SON SANİYELER" if urgent else "FARKLIYI BUL", footer_hint=f"Koordinatı yoruma yaz (Ör: {ex_coord})", prog=p, urgent=pulse_urg))
 
     susp_t = vw.frames / FPS
     if hide_ans:
-        vw.write(draw_board_frame("BULDUN MU?", f"Çözüm saat {due_label} Story'de!", "YORUMA YAZ", reveal=False, footer_hint=f"Koordinatı yaz (Ör: {ex_coord})", prog=0.0), repeat=105)
-        rev_t = susp_t
+        for _ in range(75):
+            vw.write(draw_board_frame(vw.frames / FPS, "BULDUN MU?", f"Çözüm saat {due_label} Story'de!", "YORUMA YAZ", reveal=False, footer_hint=f"Koordinatı yaz (Ör: {ex_coord})", prog=0.0))
+        end_cue = [("whoosh", susp_t)]
+        end_tts = ("Buldun mu? Koordinatı hemen yoruma yaz! Çözüm hikayede!", susp_t + 0.05)
     else:
-        vw.write(draw_board_frame("BULDUN MU?", "Gözün hangi koordinata takıldı?", "ÇÖZÜM GELİYOR", footer_hint="Cevap açılıyor...", prog=0.0), repeat=45)
+        for _ in range(21):
+            vw.write(draw_board_frame(vw.frames / FPS, "BULDUN MU?", "Gözün hangi koordinata takıldı?", "ÇÖZÜM", footer_hint="Cevap açılıyor...", prog=0.0))
         rev_t = vw.frames / FPS
-        vw.write(draw_board_frame("İŞTE BURADA!", f"KOORDİNAT: {coord} ({sol_desc})", "ÇÖZÜM", reveal=True, footer_hint="İlk 5 saniyede buldun mu?"), repeat=120)
+        for _ in range(60):
+            vw.write(draw_board_frame(vw.frames / FPS, "İŞTE BURADA!", f"KOORDİNAT: {coord} ({sol_desc})", "ÇÖZÜM", reveal=True, footer_hint="İlk 4 saniyede buldun mu?"))
+        end_cue = [("reveal", rev_t)]
+        end_tts = (f"İşte {coord}! Kaç saniyede gördün?", rev_t + 0.05)
     total_dur = vw.close()
 
     sol_img, sd = render_solution_story_base(theme, ep, bg_frame, f"DOĞRU KOORDİNAT: {coord}")
-    draw_coord_grid(sol_img, sd, True, theme["ok"], panel_alpha=212)
+    draw_coord_grid(sol_img, sd, True, theme["ok"], panel_alpha=214)
     draw_centered_text(sd, f"{odd_r + 1}. Satır, {cols_lbl[odd_c]} Sütunu ({sol_desc})", y_center=1465, font_size=40, font_kind="bold", fill=theme["ok"], stroke_w=3, stroke_fill=(6, 8, 18))
     sol_img.convert("RGB").save(out_sol, "JPEG", quality=94)
 
     sfx_wav, audio_m4a = tmp_dir / "sfx.wav", tmp_dir / "audio.m4a"
-    ticks = [("tick", count_t + s) for s in range(8)]
-    end_cue = [("whoosh", susp_t)] if hide_ans else [("reveal", rev_t)]
-    build_arcade_sfx_wav(total_dur, [("go", count_t)] + ticks + end_cue, sfx_wav)
-    end_tts = ("Buldun mu? Koordinatı hemen yoruma yaz! Doğru cevap birazdan hikayede!", susp_t + 0.05) if hide_ans else ("İşte burada! Sen kaç saniyede buldun?", rev_t + 0.05)
-    mix_audio(sfx_wav, [
-        (f"Farklıyı bul! 25 görselden farklı {tr_lower(target_word)} sekiz saniyede bulabilir misin?", 0.20),
-        end_tts,
-    ], audio_m4a, tmp_dir)
+    ticks = [("tick", count_t + s) for s in range(7)]
+    build_arcade_sfx_wav(total_dur, [("go", count_t)] + ticks + end_cue, sfx_wav, style_idx=sfx_style)
+    mix_audio(sfx_wav, [(f"Farklı {tr_lower(target_word)} yedi saniyede bulabilir misin?", 0.05), end_tts], audio_m4a, tmp_dir, voice_profile)
     finalize_mp4(silent_mp4, audio_m4a, out_mp4)
 
     return {
         "game_type": "FIND_ODD",
         "variant": kind,
-        "first_comment": f"İlk doğru koordinatı (örn: {ex_coord}) yazanı sabitliyorum! ⏱️ Kaç saniyede gördün?",
+        "first_comment": f"İlk doğru koordinatı (örn: {ex_coord}) yazanı sabitliyorum! ⏱️ Kaç saniyede buldun?",
         "caption": make_caption(
             diff_label,
-            f"🔎 Bölüm #{ep:02d} — Farklıyı Bul! 25 görselden farklı {tr_lower(target_word)} 8 saniyede yakalayabilir misin?",
-            f"Bulunca sadece koordinatı yaz (örn: {ex_coord}). Arkadaşına gönder, yarışın!",
+            f"🔎 25 görselden farklı {tr_lower(target_word)} 7 saniyede bulabilir misin? (Bölüm #{ep:02d})",
+            send_hook,
             due_label,
-            ["farkliyibul", "objeyibul", "dikkattesti", "gorselzeka", "bulmaca"],
+            ["farkliyibul", "objeyibul", "dikkattesti", "gorselzeka"],
         ),
     }
 
 
-# ---------------- OYUN 3: İKİ GÖRSEL ARASINDAKİ 3 FARKI BUL (NUMARALI 1-12) ----------------
+# ---------------- OYUN 5: İKİ GÖRSEL ARASINDAKİ 3 FARKI BUL (1-12) ----------------
 
 def build_game_diff(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -> dict:
     theme, ep, rng, tmp_dir = ctx["theme"], ctx["episode"], ctx["rng"], ctx["tmp_dir"]
     bg_video, bg_frame, use_vbg = ctx["bg_video"], ctx["bg_frame"], ctx["use_vbg"]
     hide_ans, due_label, diff_label = ctx["hide_answer"], ctx["due_label"], ctx["diff_label"]
+    voice_profile, sfx_style, send_hook = ctx["voice_profile"], ctx["sfx_style"], ctx["send_hook"]
 
     pool = [
         ("car", (255, 76, 98), (255, 224, 0), "normal", "flip"),
@@ -1362,15 +1834,14 @@ def build_game_diff(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) ->
     diff_indices = sorted(rng.sample(range(12), 3))
     diff_nums_str = " - ".join(str(i + 1) for i in diff_indices)
     ex_nums = "1-5-9" if diff_indices != [0, 4, 8] else "2-6-10"
-    alt_colors = [(255, 70, 96), (0, 235, 165), (255, 198, 0), (190, 115, 255), (0, 212, 255)]
+    alt_colors = list(OBJ_COLORS.values())
 
     items_a, items_b = [], []
     for i, (kind, col, acc, v_a, v_b) in enumerate(selected):
         items_a.append((kind, col, acc, v_a))
         if i in diff_indices:
             if diff_indices.index(i) == 1:
-                new_col = next(c for c in alt_colors if sum(abs(c[k] - col[k]) for k in range(3)) > 160)
-                items_b.append((kind, new_col, acc, v_a))
+                items_b.append((kind, _pick_distinct_color(col, alt_colors), acc, v_a))
             else:
                 items_b.append((kind, col, acc, v_b))
         else:
@@ -1385,10 +1856,10 @@ def build_game_diff(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) ->
         paste_center(c_img, get_sprite(selected[0][0], 138, selected[0][1], selected[0][4], selected[0][2]), 758, 1038)
         draw_pill(c_draw, "VS", y_center=1025, x_center=540, font_size=34, bg=theme["danger"], fg=(255, 255, 255), pad_x=18, pad_y=12, radius=24)
 
-    cover_img = render_cover_frame(theme, ep, bg_frame, diff_label, ["3 GİZLİ FARKI", "BUL!"], "A vs B · 10 SN", preview_fn, out_cover)
+    render_cover_frame(theme, ep, bg_frame, diff_label, ["3 GİZLİ FARKI", "BUL!"], "A vs B · 9 SN", preview_fn, out_cover)
 
-    def draw_ab_card(img_c: Image.Image, d_c: ImageDraw.ImageDraw, items: list, label: str, y_top: int, badge_col: tuple, revealed_count: int = 0):
-        d_c.rounded_rectangle([72, y_top, W - 72, y_top + 415], radius=30, fill=_rgba(theme["panel"], 194), outline=badge_col, width=5)
+    def draw_ab_card(img_c: Image.Image, d_c: ImageDraw.ImageDraw, items: list, label: str, y_top: int, badge_col: tuple, revealed_count: int = 0, panel_alpha: int = 178):
+        d_c.rounded_rectangle([72, y_top, W - 72, y_top + 415], radius=30, fill=_rgba(theme["panel"], panel_alpha), outline=badge_col, width=5)
         draw_pill(d_c, label, y_center=y_top + 4, x_center=156, font_size=32, bg=badge_col, fg=(10, 14, 24), pad_x=26, pad_y=8, radius=12)
         cw, ch = 212, 118
         gx0, gy0 = (W - (4 * cw + 3 * 12)) // 2, y_top + 28
@@ -1404,75 +1875,79 @@ def build_game_diff(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) ->
                 d_c.ellipse([cx - 52, cy - 52, cx + 52, cy + 52], outline=theme["ok"], width=7)
                 draw_pill(d_c, f"{n_idx}.", y_center=int(cy - 37), x_center=int(cx + 80), font_size=20, bg=theme["ok"], fg=(10, 18, 16), pad_x=9, pad_y=2, radius=9)
 
-    def draw_diff_frame(title: str, sub: str, badge_txt: str, revealed_count: int = 0, footer_hint: str = "", prog: float | None = None) -> Image.Image:
-        fr, d = new_frame_canvas(theme, ep, use_vbg)
-        draw_header(d, theme, badge_txt, ep, title, sub)
-        draw_ab_card(fr, d, items_a, "KART A", 468, theme["accent2"], revealed_count)
-        draw_ab_card(fr, d, items_b, "KART B", 932, theme["accent"], revealed_count)
+    def draw_diff_frame(t_s: float, title: str, sub: str, badge_txt: str, revealed_count: int = 0, footer_hint: str = "", prog: float | None = None, urgent: bool = False) -> Image.Image:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
+        draw_header(d, theme, badge_txt, ep, title, sub, urgent=urgent)
+        draw_ab_card(fr, d, items_a, "KART A", 468, theme["danger"] if urgent else theme["accent2"], revealed_count)
+        draw_ab_card(fr, d, items_b, "KART B", 932, theme["danger"] if urgent else theme["accent"], revealed_count)
         draw_footer(d, theme, footer_hint, progress=prog)
         return fr
 
     silent_mp4 = tmp_dir / "silent.mp4"
     vw = VideoWriter(silent_mp4, tmp_dir / "ff.log", bg_video)
-    vw.write(cover_img, repeat=6)
-    vw.write(draw_diff_frame("3 FARKI BUL!", "A ve B kartı arasında tam 3 fark gizli", diff_label, footer_hint=f"Kutu no yaz (Ör: {ex_nums})", prog=1.0), repeat=60)
+
+    for _ in range(15):
+        vw.write(draw_diff_frame(vw.frames / FPS, "3 FARKI BUL!", "A ve B kartı arasında 3 gizli fark var", diff_label, footer_hint=f"Kutu no yaz (Ör: {ex_nums})", prog=1.0))
 
     count_t = vw.frames / FPS
-    for step in range(10):
-        vw.write(draw_diff_frame("3 FARKI BUL!", f"KALAN SÜRE: {10 - step} SN", "A vs B", footer_hint=f"Kutu no yaz (Ör: {ex_nums})", prog=1.0 - (step + 0.5) / 10.0), repeat=30)
+    for step in range(9):
+        sec_left = 9 - step
+        urgent = sec_left <= 2
+        for fi in range(30):
+            vw.write(draw_diff_frame(vw.frames / FPS, "3 FARKI BUL!", f"KALAN SÜRE: {sec_left} SN", "SON SANİYELER" if urgent else "A vs B", footer_hint=f"Kutu no yaz (Ör: {ex_nums})", prog=1.0 - (step + fi / 30.0) / 9.0, urgent=(urgent and fi % 15 < 8)))
 
     susp_t = vw.frames / FPS
-    cues = [("go", count_t)] + [("tick", count_t + s) for s in range(10)]
+    cues = [("go", count_t)] + [("tick", count_t + s) for s in range(9)]
     if hide_ans:
-        vw.write(draw_diff_frame("3/3 YAPTIN MI?", f"Çözüm saat {due_label} Story'de!", "YORUMA YAZ", 0, f"Kutu no yaz (Ör: {ex_nums})", prog=0.0), repeat=105)
+        for _ in range(78):
+            vw.write(draw_diff_frame(vw.frames / FPS, "3/3 YAPTIN MI?", f"Çözüm saat {due_label} Story'de!", "YORUMA YAZ", 0, f"Kutu no yaz (Ör: {ex_nums})", prog=0.0))
         cues.append(("whoosh", susp_t))
-        end_tts = ("Üç farkı da buldun mu? Kutu numaralarını yoruma yaz! Çözüm birazdan hikayede!", susp_t + 0.05)
+        end_tts = ("Üç farkı da buldun mu? Kutu numaralarını yoruma yaz!", susp_t + 0.05)
     else:
-        vw.write(draw_diff_frame("SÜRE BİTTİ!", "Kaç tanesini yakalayabildin?", "ÇÖZÜM", 0, "1... 2... 3..."), repeat=36)
-        w1_t = vw.frames / FPS
-        vw.write(draw_diff_frame("1. FARK!", f"Kutu #{diff_indices[0] + 1} işaretlendi", "1 / 3", 1, "Bunu gördün mü?"), repeat=36)
+        for _ in range(21):
+            vw.write(draw_diff_frame(vw.frames / FPS, "1. FARK!", f"Kutu #{diff_indices[0] + 1}", "1 / 3", 1, "Bunu gördün mü?"))
         w2_t = vw.frames / FPS
-        vw.write(draw_diff_frame("2. FARK!", f"Kutu #{diff_indices[1] + 1} renk değiştirdi", "2 / 3", 2, "Son fark geliyor..."), repeat=36)
+        for _ in range(21):
+            vw.write(draw_diff_frame(vw.frames / FPS, "2. FARK!", f"Kutu #{diff_indices[1] + 1}", "2 / 3", 2, "Son fark geliyor..."))
         rev_t = vw.frames / FPS
-        vw.write(draw_diff_frame("TÜM FARKLAR!", f"KUTULAR: {diff_nums_str}", "ÇÖZÜM", 3, "3/3 yaptıysan arkadaşına gönder!"), repeat=90)
-        cues += [("whoosh", w1_t), ("whoosh", w2_t), ("reveal", rev_t)]
-        end_tts = (f"İşte üç fark: {diff_nums_str}! Kaç tanesini bildin?", rev_t + 0.05)
+        for _ in range(54):
+            vw.write(draw_diff_frame(vw.frames / FPS, "TÜM FARKLAR!", f"KUTULAR: {diff_nums_str}", "ÇÖZÜM", 3, "3/3 yaptıysan arkadaşına gönder!"))
+        cues += [("whoosh", susp_t), ("whoosh", w2_t), ("reveal", rev_t)]
+        end_tts = (f"İşte üç fark: {diff_nums_str}!", rev_t + 0.05)
     total_dur = vw.close()
 
     sol_img, sd = render_solution_story_base(theme, ep, bg_frame, f"KUTULAR: {diff_nums_str}")
-    draw_ab_card(sol_img, sd, items_a, "KART A", 480, theme["accent2"], 3)
-    draw_ab_card(sol_img, sd, items_b, "KART B", 960, theme["ok"], 3)
+    draw_ab_card(sol_img, sd, items_a, "KART A", 480, theme["accent2"], 3, panel_alpha=214)
+    draw_ab_card(sol_img, sd, items_b, "KART B", 960, theme["ok"], 3, panel_alpha=214)
     draw_centered_text(sd, "3/3 yakalayabildin mi?", y_center=1490, font_size=46, font_kind="bold", fill=theme["ok"], stroke_w=3, stroke_fill=(6, 8, 18))
     sol_img.convert("RGB").save(out_sol, "JPEG", quality=94)
 
     sfx_wav, audio_m4a = tmp_dir / "sfx.wav", tmp_dir / "audio.m4a"
-    build_arcade_sfx_wav(total_dur, cues, sfx_wav)
-    mix_audio(sfx_wav, [
-        ("İki kart arasındaki üç gizli farkı on saniyede bulabilir misin? Başladı!", 0.20),
-        end_tts,
-    ], audio_m4a, tmp_dir)
+    build_arcade_sfx_wav(total_dur, cues, sfx_wav, style_idx=sfx_style)
+    mix_audio(sfx_wav, [("İki kart arasındaki üç farkı dokuz saniyede bul!", 0.05), end_tts], audio_m4a, tmp_dir, voice_profile)
     finalize_mp4(silent_mp4, audio_m4a, out_mp4)
 
     return {
         "game_type": "DIFF",
         "variant": f"{selected[diff_indices[0]][0]}_{selected[diff_indices[1]][0]}",
-        "first_comment": f"3/3 yapanlar sadece kutu numaralarını yazsın (örn: {ex_nums})! Kaç tane buldun?",
+        "first_comment": f"3/3 yapanlar sadece kutu numaralarını yazsın (örn: {ex_nums})! Kaç tanesini yakaladın?",
         "caption": make_caption(
             diff_label,
-            "👀 Kart A ve Kart B arasında tam 3 gizli fark var! 10 saniyede 3/3 yapabilir misin?",
-            f"Sadece kutu numaralarını yorumda bırak (örn: {ex_nums}).",
+            "👀 Kart A ve Kart B arasında tam 3 gizli fark var! 9 saniyede 3/3 yapabilir misin?",
+            send_hook,
             due_label,
-            ["farkibul", "dikkatoyunu", "gorselzeka", "bulmaca", "odaktesti"],
+            ["farkibul", "dikkatoyunu", "gorselzeka", "bulmaca"],
         ),
     }
 
 
-# ---------------- OYUN 4: KUTU TAKİBİ ----------------
+# ---------------- OYUN 6: KUTU TAKİBİ (HIZLI & TEMPOLU) ----------------
 
 def build_game_shell(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -> dict:
     theme, ep, rng, tmp_dir = ctx["theme"], ctx["episode"], ctx["rng"], ctx["tmp_dir"]
     bg_video, bg_frame, use_vbg = ctx["bg_video"], ctx["bg_frame"], ctx["use_vbg"]
     hide_ans, due_label, diff_label = ctx["hide_answer"], ctx["due_label"], ctx["diff_label"]
+    voice_profile, sfx_style, send_hook = ctx["voice_profile"], ctx["sfx_style"], ctx["send_hook"]
 
     prizes = [("diamond", "ELMAS", (0, 232, 255)), ("crown", "ALTIN TAÇ", (255, 206, 0))]
     prize_kind, prize_name, prize_col = choose_fresh(prizes, lambda x: x[0], "SHELL", ctx["recent_variants"], rng)
@@ -1487,13 +1962,13 @@ def build_game_shell(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
     target_cup_id = cups_in_slots[start_slot]
 
     swaps, prev_pair = [], None
-    for i in range(11):
+    for i in range(10):
         choices = [(0, 1), (1, 2), (0, 2)]
         if prev_pair in choices:
             choices.remove(prev_pair)
         pair = rng.choice(choices)
         prev_pair = pair
-        swaps.append((pair[0], pair[1], max(0.46, 0.86 - i * 0.036)))
+        swaps.append((pair[0], pair[1], max(0.38, 0.68 - i * 0.032)))
 
     def preview_fn(c_img: Image.Image, c_draw: ImageDraw.ImageDraw):
         for i, sx in enumerate((300, 540, 780)):
@@ -1504,12 +1979,12 @@ def build_game_shell(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
             else:
                 paste_center(c_img, get_sprite("cup", 190, cup_col, f"n_{i + 1}", theme["accent"]), sx, 1055)
 
-    cover_img = render_cover_frame(theme, ep, bg_frame, diff_label, [prize_name, "NEREDE?"], "GÖZÜNÜ AYIRMA!", preview_fn, out_cover)
+    render_cover_frame(theme, ep, bg_frame, diff_label, [prize_name, "NEREDE?"], "GÖZÜNÜ AYIRMA!", preview_fn, out_cover)
 
-    def draw_shell_frame(title: str, sub: str, badge_txt: str, cup_positions: list, prize_pos: tuple | None, numbered: bool = False, winner_slot: int | None = None, footer_hint: str = "", prog: float | None = None) -> Image.Image:
-        fr, d = new_frame_canvas(theme, ep, use_vbg)
+    def draw_shell_frame(t_s: float, title: str, sub: str, badge_txt: str, cup_positions: list, prize_pos: tuple | None, numbered: bool = False, winner_slot: int | None = None, footer_hint: str = "", prog: float | None = None) -> Image.Image:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
         draw_header(d, theme, badge_txt, ep, title, sub)
-        d.rounded_rectangle([68, 520, W - 68, 1300], radius=38, fill=_rgba(theme["panel"], 192), outline=theme["panel_border"], width=5)
+        d.rounded_rectangle([68, 520, W - 68, 1300], radius=38, fill=_rgba(theme["panel"], 172), outline=theme["panel_border"], width=5)
         d.rounded_rectangle([104, 1085, W - 104, 1142], radius=24, fill=_rgba(theme["bg1"], 224))
         for sx in slot_x:
             d.ellipse([sx - 96, 1094, sx + 96, 1132], fill=(6, 10, 20, 210))
@@ -1540,23 +2015,23 @@ def build_game_shell(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
 
     silent_mp4 = tmp_dir / "silent.mp4"
     vw = VideoWriter(silent_mp4, tmp_dir / "ff.log", bg_video)
-    vw.write(cover_img, repeat=6)
 
-    for i in range(72):
-        if i < 20:
-            lift = -180 * ease_in_out_cubic(i / 20)
-        elif i < 50:
+    # Hızlı kaldırma (1.4s — Frame 0'da zaten kalkmaya başlıyor!)
+    for i in range(42):
+        if i < 12:
+            lift = -180 * ease_in_out_cubic(i / 12)
+        elif i < 28:
             lift = -180
         else:
-            lift = -180 * (1 - ease_in_out_cubic((i - 50) / 22))
+            lift = -180 * (1 - ease_in_out_cubic((i - 28) / 14))
         pos = [(slot_x[s], base_y + (lift if s == start_slot else 0), cups_in_slots[s]) for s in range(3)]
-        vw.write(draw_shell_frame(f"{prize_name} BURADA!", "Gözünü bu kutudan sakın ayırma!", diff_label, pos, (slot_x[start_slot], base_y + 52), footer_hint="Takip başlıyor..."))
+        vw.write(draw_shell_frame(vw.frames / FPS, f"{prize_name} BURADA!", "Gözünü ayırma, başlıyor!", diff_label, pos, (slot_x[start_slot], base_y + 52), footer_hint="Takip et!"))
 
     swap_cues, cur_t = [], vw.frames / FPS
     total_swap_s, elapsed_swap = sum(ds for _, _, ds in swaps), 0.0
     for s_idx, (s1, s2, ds) in enumerate(swaps):
         swap_cues.append(("swap", cur_t + elapsed_swap))
-        n_fr = max(10, int(round(ds * FPS)))
+        n_fr = max(9, int(round(ds * FPS)))
         c1, c2 = cups_in_slots[s1], cups_in_slots[s2]
         x1, x2 = slot_x[s1], slot_x[s2]
         for fi in range(n_fr):
@@ -1571,7 +2046,7 @@ def build_game_shell(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
                     pos.append((x2 + (x1 - x2) * ep_p, base_y + arc * 0.65, c2))
                 else:
                     pos.append((slot_x[s], base_y, cups_in_slots[s]))
-            vw.write(draw_shell_frame("GÖZÜNÜ AYIRMA!", f"HIZLI KARIŞTIRMA ({s_idx + 1}/{len(swaps)})", "TAKİP OYUNU", pos, None, footer_hint="Ödülü kaybetme!", prog=1.0 - (elapsed_swap + ds * p) / total_swap_s))
+            vw.write(draw_shell_frame(vw.frames / FPS, "GÖZÜNÜ AYIRMA!", f"KARIŞTIRMA ({s_idx + 1}/{len(swaps)})", "TAKİP OYUNU", pos, None, footer_hint="Ödülü kaybetme!", prog=1.0 - (elapsed_swap + ds * p) / total_swap_s))
         cups_in_slots[s1], cups_in_slots[s2] = cups_in_slots[s2], cups_in_slots[s1]
         elapsed_swap += ds
 
@@ -1579,21 +2054,22 @@ def build_game_shell(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
     stop_pos = [(slot_x[s], base_y, cups_in_slots[s]) for s in range(3)]
     guess_t = vw.frames / FPS
     if hide_ans:
-        vw.write(draw_shell_frame("HANGİ KUTUDA?", "1 mi, 2 mi, 3 mü? Yoruma yaz!", "YORUMA YAZ", stop_pos, None, numbered=True, footer_hint="1, 2 ya da 3 yaz!"), repeat=120)
-        rev_t = guess_t
-        cues_end = [("tick", guess_t + 0.6), ("tick", guess_t + 1.6), ("whoosh", guess_t + 2.8)]
-        tts_tail = [("Hangi kutuda? 1, 2 ya da 3, yorumda yaz! Cevap birazdan hikayede!", guess_t + 0.05)]
+        for _ in range(90):
+            vw.write(draw_shell_frame(vw.frames / FPS, "HANGİ KUTUDA?", "1 mi, 2 mi, 3 mü? Yoruma yaz!", "YORUMA YAZ", stop_pos, None, numbered=True, footer_hint="1, 2 ya da 3 yaz!"))
+        cues_end = [("tick", guess_t + 0.6), ("tick", guess_t + 1.5), ("whoosh", guess_t + 2.3)]
+        tts_tail = [("Hangi kutuda? 1, 2 ya da 3, yorumda yaz!", guess_t + 0.05)]
     else:
-        vw.write(draw_shell_frame("HANGİ KUTUDA?", "1 mi, 2 mi, 3 mü? Tahminini tut!", "SON KARAR", stop_pos, None, numbered=True, footer_hint="1, 2 ya da 3?"), repeat=90)
+        for _ in range(69):
+            vw.write(draw_shell_frame(vw.frames / FPS, "HANGİ KUTUDA?", "1 mi, 2 mi, 3 mü?", "SON KARAR", stop_pos, None, numbered=True, footer_hint="1, 2 ya da 3?"))
         rev_t = vw.frames / FPS
-        for i in range(108):
-            lift = -180 * ease_out_back(min(1.0, i / 20))
+        for i in range(66):
+            lift = -180 * ease_out_back(min(1.0, i / 18))
             pos = [(slot_x[s], base_y + (lift if s == win_slot else 0), cups_in_slots[s]) for s in range(3)]
-            vw.write(draw_shell_frame("DOĞRU CEVAP!", f"{prize_name} {win_slot + 1} numaralı kutudaydı", "ÇÖZÜM", pos, (slot_x[win_slot], base_y + 52), numbered=True, winner_slot=win_slot, footer_hint="Tek seferde bildin mi?"))
-        cues_end = [("tick", guess_t + 0.5), ("tick", guess_t + 1.5), ("reveal", rev_t)]
+            vw.write(draw_shell_frame(vw.frames / FPS, "DOĞRU CEVAP!", f"{prize_name} #{win_slot + 1}. kutudaydı", "ÇÖZÜM", pos, (slot_x[win_slot], base_y + 52), numbered=True, winner_slot=win_slot, footer_hint="Tek seferde bildin mi?"))
+        cues_end = [("tick", guess_t + 0.5), ("tick", guess_t + 1.4), ("reveal", rev_t)]
         tts_tail = [
-            ("Sence hangi kutuda? Tahminini tut!", guess_t + 0.05),
-            (f"Doğru kutu, {win_slot + 1} numara!", rev_t + 0.10),
+            ("Hangi kutuda?", guess_t + 0.05),
+            (f"Doğru kutu {win_slot + 1} numara!", rev_t + 0.05),
         ]
     total_dur = vw.close()
 
@@ -1613,30 +2089,31 @@ def build_game_shell(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
     sol_img.convert("RGB").save(out_sol, "JPEG", quality=94)
 
     sfx_wav, audio_m4a = tmp_dir / "sfx.wav", tmp_dir / "audio.m4a"
-    build_arcade_sfx_wav(total_dur, [("go", cur_t)] + swap_cues + cues_end, sfx_wav)
-    mix_audio(sfx_wav, [(f"Gözünü {tr_lower(prize_name)} ödülünden ayırma! Kutular hızla karışıyor!", 0.20)] + tts_tail, audio_m4a, tmp_dir)
+    build_arcade_sfx_wav(total_dur, [("go", cur_t)] + swap_cues + cues_end, sfx_wav, style_idx=sfx_style)
+    mix_audio(sfx_wav, [(f"Gözünü {tr_lower(prize_name)} ödülünden ayırma!", 0.05)] + tts_tail, audio_m4a, tmp_dir, voice_profile)
     finalize_mp4(silent_mp4, audio_m4a, out_mp4)
 
     return {
         "game_type": "SHELL",
         "variant": prize_kind,
-        "first_comment": "1 mi, 2 mi, 3 mü? Sadece rakamı yorumda bırak, sonucu Story'de kontrol et! 👇",
+        "first_comment": "1 mi, 2 mi, 3 mü? Sadece rakamı yaz, arkadaşına da gönder! 👇",
         "caption": make_caption(
             diff_label,
             f"🎁 {prize_name} hızla karışıyor! Gözünü kaybetmeden doğru kutuyu bulabilir misin?",
-            "1 mi, 2 mi, 3 mü? Tahminini yoruma yaz, arkadaşına gönder.",
+            send_hook,
             due_label,
-            ["kututakibi", "takipoyunu", "dikkatoyunu", "refleks", "gorseloyun"],
+            ["kututakibi", "takipoyunu", "dikkatoyunu", "refleks"],
         ),
     }
 
 
-# ---------------- OYUN 5: HIZLI SAYIM ----------------
+# ---------------- OYUN 7: HIZLI SAYIM (0.0s HIZLI BAŞLANGIÇ) ----------------
 
 def build_game_count(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -> dict:
     theme, ep, rng, tmp_dir = ctx["theme"], ctx["episode"], ctx["rng"], ctx["tmp_dir"]
     bg_video, bg_frame, use_vbg = ctx["bg_video"], ctx["bg_frame"], ctx["use_vbg"]
     hide_ans, due_label, diff_label = ctx["hide_answer"], ctx["due_label"], ctx["diff_label"]
+    voice_profile, sfx_style, send_hook = ctx["voice_profile"], ctx["sfx_style"], ctx["send_hook"]
 
     shapes = [("diamond", "ELMAS"), ("car", "ARABA"), ("star", "YILDIZ"), ("rocket", "ROKET"), ("crown", "TAÇ")]
     combos = [(s, sn, cn, cc) for s, sn in shapes for cn, cc in OBJ_COLORS.items()]
@@ -1651,24 +2128,19 @@ def build_game_count(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
         get_sprite(other_shapes[1][0], 128, other_colors[1][1], "normal", (255, 255, 255)),
     ]
 
-    target_count, decoy_count = rng.randint(5, 8), rng.randint(8, 10)
+    target_count, decoy_count = rng.randint(5, 7), rng.randint(7, 9)
     kind_list = ["T"] * target_count + ["D"] * decoy_count
     rng.shuffle(kind_list)
 
-    lanes_y, lane_next_t, travel_dur, items = [640, 905, 1170], [0.0, 0.35, 0.70], 2.05, []
+    lanes_y, lane_next_t, travel_dur, items = [640, 905, 1170], [0.0, 0.25, 0.55], 1.85, []
     for k in kind_list:
         ln = min(range(3), key=lambda l_i: lane_next_t[l_i])
         st = lane_next_t[ln]
-        lane_next_t[ln] += rng.uniform(0.95, 1.32)
+        lane_next_t[ln] += rng.uniform(0.82, 1.15)
         items.append((ln, st, target_sp if k == "T" else rng.choice(decoy_sps), 1 if ln % 2 == 0 else -1))
-    play_dur = max(st for _, st, _, _ in items) + travel_dur + 0.3
+    play_dur = max(st for _, st, _, _ in items) + travel_dur + 0.15
 
-    opt_set = sorted({target_count, max(3, target_count - 1), target_count + 1, target_count + 2 if target_count < 8 else target_count - 2})
-    if len(opt_set) < 4:
-        opt_set = [4, 5, 6, 7]
-    if target_count not in opt_set:
-        opt_set[1] = target_count
-    opt_set = sorted(opt_set)
+    opt_set = _make_four_options(target_count, min_val=3, max_val=9)
     labels, correct_idx = ["A", "B", "C", "D"], opt_set.index(target_count)
 
     def preview_fn(c_img: Image.Image, c_draw: ImageDraw.ImageDraw):
@@ -1677,12 +2149,12 @@ def build_game_count(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
         paste_center(c_img, get_sprite(other_shapes[1][0], 115, other_colors[1][1], "normal", (255, 255, 255)), 820, 1020, 0.72)
         draw_pill(c_draw, f"SADECE {t_col_name} {t_name}", y_center=1185, font_size=34, bg=_rgba(theme["bg1"], 232), fg=theme["accent"], outline=theme["accent"], outline_w=3, pad_x=28, pad_y=10, radius=14)
 
-    cover_img = render_cover_frame(theme, ep, bg_frame, diff_label, ["KAÇ TANE", "GEÇTİ?"], f"{t_col_name} {t_name} SAY", preview_fn, out_cover)
+    render_cover_frame(theme, ep, bg_frame, diff_label, ["KAÇ TANE", "GEÇTİ?"], f"{t_col_name} {t_name} SAY", preview_fn, out_cover)
 
-    def draw_arena(sub: str, badge_txt: str, cur_t: float | None = None, prog: float | None = None, footer_hint: str = "") -> tuple[Image.Image, ImageDraw.ImageDraw]:
-        fr, d = new_frame_canvas(theme, ep, use_vbg)
+    def draw_arena(t_s: float, sub: str, badge_txt: str, cur_t: float | None = None, prog: float | None = None, footer_hint: str = "") -> tuple[Image.Image, ImageDraw.ImageDraw]:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
         draw_header(d, theme, badge_txt, ep, f"{t_col_name} {t_name} SAY!", sub)
-        d.rounded_rectangle([68, 480, W - 68, 1340], radius=36, fill=_rgba(theme["panel"], 188), outline=theme["panel_border"], width=5)
+        d.rounded_rectangle([68, 480, W - 68, 1340], radius=36, fill=_rgba(theme["panel"], 170), outline=theme["panel_border"], width=5)
         for ly in lanes_y:
             d.line([(98, ly), (W - 98, ly)], fill=_rgba(theme["grid_dot"], 220), width=4)
         if cur_t is not None:
@@ -1696,27 +2168,29 @@ def build_game_count(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
 
     silent_mp4 = tmp_dir / "silent.mp4"
     vw = VideoWriter(silent_mp4, tmp_dir / "ff.log", bg_video)
-    vw.write(cover_img, repeat=6)
 
-    f_intro, d_in = draw_arena("Diğer şekil ve renkleri sayma!", diff_label, footer_hint="Hazır ol, başlıyor!")
-    draw_centered_text(d_in, "HEDEF OBJE:", y_center=730, font_size=40, font_kind="bold", fill=theme["muted"])
-    paste_center(f_intro, get_sprite(t_shape, 220, t_col, "normal", (255, 255, 255)), 540, 930)
-    draw_pill(d_in, f"{t_col_name} {t_name}", y_center=1130, font_size=42, bg=t_col, fg=(12, 14, 24), pad_x=38, pad_y=12, radius=16)
-    vw.write(f_intro, repeat=72)
+    # Kısa, hareketli hedef gösterimi (1.0s)
+    for fi in range(30):
+        f_intro, d_in = draw_arena(vw.frames / FPS, "Diğer renk ve şekilleri sayma!", diff_label, footer_hint="Başlıyor!")
+        bounce_y = 930 + int(12 * math.sin(fi * 0.45))
+        draw_centered_text(d_in, "SADECE BUNU SAY:", y_center=715, font_size=40, font_kind="bold", fill=theme["muted"])
+        paste_center(f_intro, get_sprite(t_shape, 224, t_col, "normal", (255, 255, 255)), 540, bounce_y)
+        draw_pill(d_in, f"{t_col_name} {t_name}", y_center=1135, font_size=42, bg=t_col, fg=(12, 14, 24), pad_x=38, pad_y=12, radius=16)
+        vw.write(f_intro)
 
     play_t = vw.frames / FPS
     n_play = int(round(play_dur * FPS))
     for i in range(n_play):
-        fr, _ = draw_arena("SADECE HEDEFİ SAY", "SAYIM BAŞLADI", cur_t=i / FPS, prog=1.0 - i / n_play, footer_hint="Dikkatini dağıtma!")
+        fr, _ = draw_arena(vw.frames / FPS, "SADECE HEDEFİ SAY", "SAYIM BAŞLADI", cur_t=i / FPS, prog=1.0 - i / n_play, footer_hint="Dikkatini dağıtma!")
         vw.write(fr)
 
-    def draw_options_frame(show_answer: bool, mystery_end: bool = False) -> Image.Image:
-        fr, d = new_frame_canvas(theme, ep, use_vbg)
+    def draw_options_frame(t_s: float, show_answer: bool, mystery_end: bool = False) -> Image.Image:
+        fr, d = new_frame_canvas(theme, ep, use_vbg, t_s)
         title_txt = f"TAM {target_count} TANE!" if show_answer else "KAÇ TANE GEÇTİ?"
-        sub_txt = f"{t_col_name} {t_name} sayısı" if show_answer else (f"Çözüm saat {due_label} Story'de!" if mystery_end else "Doğru şıkkı aklında tut!")
+        sub_txt = f"{t_col_name} {t_name} sayısı" if show_answer else (f"Çözüm saat {due_label} Story'de!" if mystery_end else "Doğru şıkkı seç!")
         badge_txt = "ÇÖZÜM" if show_answer else ("YORUMA YAZ" if mystery_end else "TAHMİN ANI")
         draw_header(d, theme, badge_txt, ep, title_txt, sub_txt)
-        d.rounded_rectangle([68, 480, W - 68, 1340], radius=36, fill=_rgba(theme["panel"], 198), outline=theme["ok"] if show_answer else theme["panel_border"], width=6)
+        d.rounded_rectangle([68, 480, W - 68, 1340], radius=36, fill=_rgba(theme["panel"], 188), outline=theme["ok"] if show_answer else theme["panel_border"], width=6)
         for i, (cx, cy) in enumerate(((320, 665), (760, 665), (320, 865), (760, 865))):
             is_ok = show_answer and i == correct_idx
             d.rounded_rectangle([cx - 185, cy - 75, cx + 185, cy + 75], radius=24, fill=theme["ok"] if is_ok else _rgba(theme["bg1"], 226), outline=theme["ok"] if is_ok else theme["grid_dot"], width=6)
@@ -1732,23 +2206,26 @@ def build_game_count(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
         elif mystery_end:
             draw_pill(d, f"A, B, C, D? · ÇÖZÜM {due_label}", y_center=1130, font_size=36, bg=theme["accent"], fg=(10, 14, 24), pad_x=34, pad_y=14, radius=16)
         else:
-            draw_centered_text(d, "Doğru cevap birazdan açılıyor...", y_center=1130, font_size=38, font_kind="bold", fill=theme["accent"])
+            draw_centered_text(d, "Doğru cevap birazdan...", y_center=1130, font_size=38, font_kind="bold", fill=theme["accent"])
         draw_footer(d, theme, "İlk seferde bildin mi?" if show_answer else "Şıkkını yoruma bırak!")
         return fr
 
     guess_t = vw.frames / FPS
     if hide_ans:
-        vw.write(draw_options_frame(False, mystery_end=True), repeat=120)
-        cues_end = [("tick", guess_t + 0.8), ("tick", guess_t + 1.8), ("whoosh", guess_t + 2.8)]
-        tts_tail = [("Kaç tane geçti? Şıkkını yoruma yaz! Doğru cevap birazdan hikayede!", guess_t + 0.05)]
+        for _ in range(90):
+            vw.write(draw_options_frame(vw.frames / FPS, False, mystery_end=True))
+        cues_end = [("tick", guess_t + 0.7), ("tick", guess_t + 1.6), ("whoosh", guess_t + 2.4)]
+        tts_tail = [("Kaç tane geçti? Şıkkını yoruma yaz!", guess_t + 0.05)]
     else:
-        vw.write(draw_options_frame(False), repeat=90)
+        for _ in range(66):
+            vw.write(draw_options_frame(vw.frames / FPS, False))
         rev_t = vw.frames / FPS
-        vw.write(draw_options_frame(True), repeat=105)
-        cues_end = [("tick", guess_t + 0.8), ("tick", guess_t + 1.8), ("reveal", rev_t)]
+        for _ in range(60):
+            vw.write(draw_options_frame(vw.frames / FPS, True))
+        cues_end = [("tick", guess_t + 0.6), ("tick", guess_t + 1.4), ("reveal", rev_t)]
         tts_tail = [
-            ("Kaç tane geçti? Şıkkını seç!", guess_t + 0.05),
-            (f"Doğru cevap {target_count} tane!", rev_t + 0.10),
+            ("Kaç tane geçti?", guess_t + 0.05),
+            (f"Doğru cevap {target_count}!", rev_t + 0.05),
         ]
     total_dur = vw.close()
 
@@ -1767,20 +2244,20 @@ def build_game_count(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
     sol_img.convert("RGB").save(out_sol, "JPEG", quality=94)
 
     sfx_wav, audio_m4a = tmp_dir / "sfx.wav", tmp_dir / "audio.m4a"
-    build_arcade_sfx_wav(total_dur, [("go", play_t)] + cues_end, sfx_wav)
-    mix_audio(sfx_wav, [(f"Sadece {tr_lower(t_col_name)} {tr_lower(t_name)} say! Başladı!", 0.20)] + tts_tail, audio_m4a, tmp_dir)
+    build_arcade_sfx_wav(total_dur, [("go", play_t)] + cues_end, sfx_wav, style_idx=sfx_style)
+    mix_audio(sfx_wav, [(f"Sadece {tr_lower(t_col_name)} {tr_lower(t_name)} say!", 0.05)] + tts_tail, audio_m4a, tmp_dir, voice_profile)
     finalize_mp4(silent_mp4, audio_m4a, out_mp4)
 
     return {
         "game_type": "COUNT",
         "variant": f"{t_shape}_{t_col_name}",
-        "first_comment": "A, B, C, D? Doğru cevabı açmadan önce tahminini yorumda bırak! 👇",
+        "first_comment": "A, B, C, D? Doğru cevabı açmadan tahminini yorumda bırak! 👇",
         "caption": make_caption(
             diff_label,
             f"🎯 Ekrandan kaç tane {t_col_name} {t_name} geçti? Karıştırmadan sayabilir misin?",
-            "Sadece şıkkı yaz (A/B/C/D). Arkadaşına gönder, dikkatini test et!",
+            send_hook,
             due_label,
-            ["sayimtesti", "dikkattesti", "gorselzeka", "oyun", "odak"],
+            ["sayimtesti", "dikkattesti", "gorselzeka", "odakoyunu"],
         ),
     }
 
@@ -1789,6 +2266,8 @@ def build_game_count(ctx: dict, out_mp4: Path, out_cover: Path, out_sol: Path) -
 
 GAME_BUILDERS = {
     "FIND_ODD": build_game_find_odd,
+    "STROOP": build_game_stroop,
+    "MEMORY": build_game_memory,
     "CATCH": build_game_catch,
     "DIFF": build_game_diff,
     "SHELL": build_game_shell,
@@ -1799,6 +2278,11 @@ MODE_ALIASES = {
     "FIND_ODD": "FIND_ODD",
     "FARKLIYI_BUL": "FIND_ODD",
     "OBJEYI_BUL": "FIND_ODD",
+    "STROOP": "STROOP",
+    "RENK_TUZAGI": "STROOP",
+    "MEMORY": "MEMORY",
+    "HAFIZA_SOKU": "MEMORY",
+    "HAFIZA_TESTI": "MEMORY",
     "CATCH": "CATCH",
     "NESNEYI_YAKALA": "CATCH",
     "DIFF": "DIFF",
@@ -1814,8 +2298,9 @@ def pick_game_type(requested: str, episode: int) -> str:
     req = tr_upper((requested or "auto").strip())
     if req in MODE_ALIASES:
         return MODE_ALIASES[req]
-    order = ["FIND_ODD", "CATCH", "DIFF", "SHELL", "COUNT"]
-    return order[(episode - 6) % len(order)]
+    # 7 oyunlu yüksek çeşitlilikli döngü (yeni viral modlar araya dağıtıldı)
+    order = ["STROOP", "FIND_ODD", "MEMORY", "CATCH", "DIFF", "SHELL", "COUNT"]
+    return order[episode % len(order)]
 
 
 def stage_prepare(mode_arg: str) -> None:
@@ -1831,6 +2316,9 @@ def stage_prepare(mode_arg: str) -> None:
     episode = int(state.get("episode", 5)) + 1
     game_type = pick_game_type(mode_arg, episode)
     theme = THEMES[episode % len(THEMES)]
+    voice_profile = TTS_PROFILES[episode % len(TTS_PROFILES)]
+    sfx_style = episode % 3
+    send_hook = SEND_HOOKS[episode % len(SEND_HOOKS)]
     ts = int(time.time())
 
     is_boss = now_trt.hour >= 20
@@ -1857,7 +2345,7 @@ def stage_prepare(mode_arg: str) -> None:
     sol_name = f"solution_ep{episode:02d}_{ts}.jpg"
 
     rng = random.Random(ts ^ (episode * 7919))
-    print(f"[PREPARE] {now_trt.isoformat()} | ep=#{episode:02d} | game={game_type} | level={diff_label} | hide_ans={hide_answer} | story={due_label} | video={'pixabay:' + used_vid if used_vid else (used_local_asset or 'fallback_theme')}")
+    print(f"[PREPARE] {now_trt.isoformat()} | ep=#{episode:02d} | game={game_type} | level={diff_label} | hide_ans={hide_answer} | voice={voice_profile[0]}({voice_profile[1]}) | sfx={sfx_style} | story={due_label} | video={'pixabay:' + used_vid if used_vid else (used_local_asset or 'fallback_theme')}")
     ctx = {
         "theme": theme,
         "episode": episode,
@@ -1869,11 +2357,13 @@ def stage_prepare(mode_arg: str) -> None:
         "hide_answer": hide_answer,
         "due_label": due_label,
         "diff_label": diff_label,
+        "voice_profile": voice_profile,
+        "sfx_style": sfx_style,
+        "send_hook": send_hook,
         "recent_variants": state.get("recent_variants", []),
     }
     meta = GAME_BUILDERS[game_type](ctx, OUTPUT_DIR / video_name, OUTPUT_DIR / cover_name, OUTPUT_DIR / sol_name)
 
-    # Çözüm Story görselini kalıcı solutions/ klasörüne yedekle (output/ sonraki turda silinse de bozulmaz)
     shutil.copy2(OUTPUT_DIR / sol_name, SOLUTIONS_DIR / sol_name)
     keep_files = {sol_name}
     prev_pend = state.get("pending_solution")
@@ -2029,7 +2519,6 @@ def stage_publish_reel() -> None:
 
     state = load_state()
 
-    # Önceki saatten kalan yayınlanmamış bir çözüm Story varsa kaybolmasın diye önce onu at
     prev_pending = state.get("pending_solution")
     if isinstance(prev_pending, dict) and prev_pending.get("file") and prev_pending.get("episode") != m["episode"]:
         try:
@@ -2045,11 +2534,11 @@ def stage_publish_reel() -> None:
         print(f"[CHECK] {u}")
         wait_for_url(u)
 
+    # cover_url ve thumb_offset birlikte gönderilmez; cover_url reddedilirse thumb_offset=0 fallback kullanılır
     reel_payload = {
         "media_type": "REELS",
         "video_url": video_url,
         "cover_url": cover_url,
-        "thumb_offset": "0",
         "caption": m["caption"],
         "share_to_feed": "true",
     }
@@ -2058,6 +2547,7 @@ def stage_publish_reel() -> None:
     except Exception as exc:
         print(f"[WARN] cover_url reddedildi, thumb_offset=0 ile deneniyor: {exc}")
         reel_payload.pop("cover_url", None)
+        reel_payload["thumb_offset"] = "0"
         res = ig_post(f"{IG_USER_ID}/media", reel_payload)
 
     cid = res["id"]
