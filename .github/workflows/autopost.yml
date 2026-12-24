@@ -36,11 +36,12 @@ on:
         type: choice
         options:
           - "auto"
-          - "FARKLIYI_BUL"
-          - "NESNEYI_YAKALA"
-          - "FARKI_BUL"
-          - "KUTU_TAKIBI"
-          - "HIZLI_SAYIM"
+          - "DETECTIVE"
+          - "ZOOM_PHOTO"
+          - "DILEMMA"
+          - "RIDDLE"
+          - "STROOP"
+          - "MEMORY"
 
 permissions:
   contents: write
@@ -130,7 +131,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f -A output solutions
+          git add -f -A output solutions state.json
           git diff --cached --quiet || git commit -m "chore: update game media and solutions [skip ci]"
           git push
 
