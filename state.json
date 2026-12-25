@@ -218,18 +218,11 @@
       "variant": "iron_cotton",
       "ig_media_id": "18111482942645141",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18111094292544362",
       "published_at": "2026-12-25T22:15:53.609913+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 21,
-    "file": "solution_ep21_1798226090.jpg",
-    "game_type": "RIDDLE",
-    "due_label": "23:30",
-    "reel_id": "18111482942645141",
-    "queued_at": "2026-12-25T22:15:53.609888+03:00"
-  },
+  "pending_solution": null,
   "used_photo_ids": [
     "882635"
   ]
