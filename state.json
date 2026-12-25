@@ -1,5 +1,5 @@
 {
-  "episode": 19,
+  "episode": 20,
   "query_idx": 4,
   "used_video_ids": [
     "161917",
@@ -30,7 +30,8 @@
     "FIND_ODD",
     "CATCH",
     "DETECTIVE",
-    "ZOOM_PHOTO"
+    "ZOOM_PHOTO",
+    "DILEMMA"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -46,7 +47,8 @@
     "FIND_ODD:padlock",
     "CATCH:rocket",
     "DETECTIVE:empty_pool",
-    "ZOOM_PHOTO:avocado"
+    "ZOOM_PHOTO:avocado",
+    "DILEMMA:tea_music"
   ],
   "history": [
     {
@@ -196,9 +198,26 @@
       "first_comment_id": null,
       "solution_story_id": "17984311961918307",
       "published_at": "2026-12-25T13:14:38.737183+03:00"
+    },
+    {
+      "episode": 20,
+      "game_type": "DILEMMA",
+      "difficulty": "ORTA",
+      "variant": "tea_music",
+      "ig_media_id": "18126823742054832",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-25T19:09:38.965825+03:00"
     }
   ],
-  "pending_solution": null,
+  "pending_solution": {
+    "episode": 20,
+    "file": "solution_ep20_1798214915.jpg",
+    "game_type": "DILEMMA",
+    "due_label": "20:30",
+    "reel_id": "18126823742054832",
+    "queued_at": "2026-12-25T19:09:38.965795+03:00"
+  },
   "used_photo_ids": [
     "882635"
   ]
