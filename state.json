@@ -206,18 +206,11 @@
       "variant": "tea_music",
       "ig_media_id": "18126823742054832",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18082907264727028",
       "published_at": "2026-12-25T19:09:38.965825+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 20,
-    "file": "solution_ep20_1798214915.jpg",
-    "game_type": "DILEMMA",
-    "due_label": "20:30",
-    "reel_id": "18126823742054832",
-    "queued_at": "2026-12-25T19:09:38.965795+03:00"
-  },
+  "pending_solution": null,
   "used_photo_ids": [
     "882635"
   ]
