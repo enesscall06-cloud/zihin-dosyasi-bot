@@ -1,5 +1,5 @@
 {
-  "episode": 20,
+  "episode": 21,
   "query_idx": 4,
   "used_video_ids": [
     "161917",
@@ -31,7 +31,8 @@
     "CATCH",
     "DETECTIVE",
     "ZOOM_PHOTO",
-    "DILEMMA"
+    "DILEMMA",
+    "RIDDLE"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -48,7 +49,8 @@
     "CATCH:rocket",
     "DETECTIVE:empty_pool",
     "ZOOM_PHOTO:avocado",
-    "DILEMMA:tea_music"
+    "DILEMMA:tea_music",
+    "RIDDLE:iron_cotton"
   ],
   "history": [
     {
@@ -208,9 +210,26 @@
       "first_comment_id": null,
       "solution_story_id": "18082907264727028",
       "published_at": "2026-12-25T19:09:38.965825+03:00"
+    },
+    {
+      "episode": 21,
+      "game_type": "RIDDLE",
+      "difficulty": "ZOR · BOSS",
+      "variant": "iron_cotton",
+      "ig_media_id": "18111482942645141",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-25T22:15:53.609913+03:00"
     }
   ],
-  "pending_solution": null,
+  "pending_solution": {
+    "episode": 21,
+    "file": "solution_ep21_1798226090.jpg",
+    "game_type": "RIDDLE",
+    "due_label": "23:30",
+    "reel_id": "18111482942645141",
+    "queued_at": "2026-12-25T22:15:53.609888+03:00"
+  },
   "used_photo_ids": [
     "882635"
   ]
