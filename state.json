@@ -194,18 +194,11 @@
       "variant": "avocado",
       "ig_media_id": "18131620609687353",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "17984311961918307",
       "published_at": "2026-12-25T13:14:38.737183+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 19,
-    "file": "solution_ep19_1798193585.jpg",
-    "game_type": "ZOOM_PHOTO",
-    "due_label": "14:30",
-    "reel_id": "18131620609687353",
-    "queued_at": "2026-12-25T13:14:38.737156+03:00"
-  },
+  "pending_solution": null,
   "used_photo_ids": [
     "882635"
   ]
