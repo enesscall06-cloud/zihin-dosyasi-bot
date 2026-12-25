@@ -1,18 +1,18 @@
 {
-  "episode": 18,
-  "game_type": "DETECTIVE",
+  "episode": 19,
+  "game_type": "ZOOM_PHOTO",
   "difficulty": "ISINMA",
   "hide_answer": false,
   "due_label": "14:30",
-  "variant": "empty_pool",
+  "variant": "avocado",
   "used_video_id": "",
-  "used_photo_id": "",
+  "used_photo_id": "882635",
   "used_local_asset": "",
   "next_query_idx": 4,
-  "video_file": "reel_ep18_1798148257.mp4",
-  "cover_file": "cover_ep18_1798148257.jpg",
-  "solution_file": "solution_ep18_1798148257.jpg",
-  "first_comment": "Yalancı kim? A, B ya da C? Sadece harfi değil, yakaladığın açığı da yaz! 🕵️",
-  "caption": "🕵️ GİZLİ DOSYA #18: KUPA HIRSIZI — 3 şüpheliden biri açık verdi! Kim yalan söylüyor?\n\nGözü keskin olduğunu iddia eden kişiye gönder, hodri meydan!\n⏱️ [ISINMA] Çözüm 14:30 gibi Story'de.\n\n#zihindosyasi #dedektifoyunu #kimyalansoyluyor #mantiksorusu #zekatesti",
-  "generated_at": "2026-12-25T00:37:37.359211+03:00"
+  "video_file": "reel_ep19_1798193585.mp4",
+  "cover_file": "cover_ep19_1798193585.jpg",
+  "solution_file": "solution_ep19_1798193585.jpg",
+  "first_comment": "İlk 3 saniyede şıklar açılmadan bilenler saniyesini ve cevabını yazsın! 🔍",
+  "caption": "🔍 Gerçek fotoğraf yavaşça netleşiyor! Şıklar açılmadan ne olduğunu bilebilir misin?\n\nBunu gören ikiye bölünüyor. Senin arkadaş grubun ne diyecek?\n⏱️ [ISINMA] Çözüm 14:30 gibi Story'de.\n\n#zihindosyasi #fotograftahmini #zoomtesti #bulmaca #bilmece",
+  "generated_at": "2026-12-25T13:13:05.218254+03:00"
 }
