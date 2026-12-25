@@ -1,5 +1,5 @@
 {
-  "episode": 18,
+  "episode": 19,
   "query_idx": 4,
   "used_video_ids": [
     "161917",
@@ -29,7 +29,8 @@
     "COUNT",
     "FIND_ODD",
     "CATCH",
-    "DETECTIVE"
+    "DETECTIVE",
+    "ZOOM_PHOTO"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -44,7 +45,8 @@
     "COUNT:rocket_SARI",
     "FIND_ODD:padlock",
     "CATCH:rocket",
-    "DETECTIVE:empty_pool"
+    "DETECTIVE:empty_pool",
+    "ZOOM_PHOTO:avocado"
   ],
   "history": [
     {
@@ -182,17 +184,29 @@
       "variant": "empty_pool",
       "ig_media_id": "18588606595077762",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18006153990035074",
       "published_at": "2026-12-25T00:39:02.889643+03:00"
+    },
+    {
+      "episode": 19,
+      "game_type": "ZOOM_PHOTO",
+      "difficulty": "ISINMA",
+      "variant": "avocado",
+      "ig_media_id": "18131620609687353",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-25T13:14:38.737183+03:00"
     }
   ],
   "pending_solution": {
-    "episode": 18,
-    "file": "solution_ep18_1798148257.jpg",
-    "game_type": "DETECTIVE",
+    "episode": 19,
+    "file": "solution_ep19_1798193585.jpg",
+    "game_type": "ZOOM_PHOTO",
     "due_label": "14:30",
-    "reel_id": "18588606595077762",
-    "queued_at": "2026-12-25T00:39:02.889619+03:00"
+    "reel_id": "18131620609687353",
+    "queued_at": "2026-12-25T13:14:38.737156+03:00"
   },
-  "used_photo_ids": []
+  "used_photo_ids": [
+    "882635"
+  ]
 }
