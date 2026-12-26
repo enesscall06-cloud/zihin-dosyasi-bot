@@ -1,6 +1,6 @@
 {
-  "episode": 22,
-  "query_idx": 5,
+  "episode": 23,
+  "query_idx": 6,
   "used_video_ids": [
     "161917",
     "199558",
@@ -14,7 +14,8 @@
     "17431",
     "309857",
     "236711",
-    "94422"
+    "94422",
+    "210797"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -34,7 +35,8 @@
     "ZOOM_PHOTO",
     "DILEMMA",
     "RIDDLE",
-    "STROOP"
+    "STROOP",
+    "MEMORY"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -53,7 +55,8 @@
     "ZOOM_PHOTO:avocado",
     "DILEMMA:tea_music",
     "RIDDLE:iron_cotton",
-    "STROOP:YEŞİL"
+    "STROOP:YEŞİL",
+    "MEMORY:star_Rengi "
   ],
   "history": [
     {
@@ -233,9 +236,26 @@
       "first_comment_id": null,
       "solution_story_id": "18114630623364955",
       "published_at": "2026-12-26T13:02:38.646085+03:00"
+    },
+    {
+      "episode": 23,
+      "game_type": "MEMORY",
+      "difficulty": "ORTA",
+      "variant": "star_Rengi ",
+      "ig_media_id": "18201642421395323",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-26T19:00:03.116339+03:00"
     }
   ],
-  "pending_solution": null,
+  "pending_solution": {
+    "episode": 23,
+    "file": "solution_ep23_1798300745.jpg",
+    "game_type": "MEMORY",
+    "due_label": "20:30",
+    "reel_id": "18201642421395323",
+    "queued_at": "2026-12-26T19:00:03.116312+03:00"
+  },
   "used_photo_ids": [
     "882635"
   ]
