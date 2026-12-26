@@ -256,18 +256,11 @@
       "variant": "new_moon_shadow",
       "ig_media_id": "18347483368258787",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "17985099108168105",
       "published_at": "2026-12-26T22:14:18.112638+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 24,
-    "file": "solution_ep24_1798312365.jpg",
-    "game_type": "DETECTIVE",
-    "due_label": "23:30",
-    "reel_id": "18347483368258787",
-    "queued_at": "2026-12-26T22:14:18.112610+03:00"
-  },
+  "pending_solution": null,
   "used_photo_ids": [
     "882635"
   ]
