@@ -244,18 +244,11 @@
       "variant": "star_Rengi ",
       "ig_media_id": "18201642421395323",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "17877355203644915",
       "published_at": "2026-12-26T19:00:03.116339+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 23,
-    "file": "solution_ep23_1798300745.jpg",
-    "game_type": "MEMORY",
-    "due_label": "20:30",
-    "reel_id": "18201642421395323",
-    "queued_at": "2026-12-26T19:00:03.116312+03:00"
-  },
+  "pending_solution": null,
   "used_photo_ids": [
     "882635"
   ]
