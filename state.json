@@ -1,6 +1,6 @@
 {
-  "episode": 24,
-  "query_idx": 6,
+  "episode": 25,
+  "query_idx": 7,
   "used_video_ids": [
     "161917",
     "199558",
@@ -15,7 +15,8 @@
     "309857",
     "236711",
     "94422",
-    "210797"
+    "210797",
+    "67358"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -37,7 +38,8 @@
     "RIDDLE",
     "STROOP",
     "MEMORY",
-    "DETECTIVE"
+    "DETECTIVE",
+    "MEMORY"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -58,7 +60,8 @@
     "RIDDLE:iron_cotton",
     "STROOP:YEŞİL",
     "MEMORY:star_Rengi ",
-    "DETECTIVE:new_moon_shadow"
+    "DETECTIVE:new_moon_shadow",
+    "MEMORY:car_Rengi "
   ],
   "history": [
     {
@@ -258,9 +261,26 @@
       "first_comment_id": null,
       "solution_story_id": "17985099108168105",
       "published_at": "2026-12-26T22:14:18.112638+03:00"
+    },
+    {
+      "episode": 25,
+      "game_type": "MEMORY",
+      "difficulty": "ISINMA",
+      "variant": "car_Rengi ",
+      "ig_media_id": "18021664139752308",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-27T01:03:06.128990+03:00"
     }
   ],
-  "pending_solution": null,
+  "pending_solution": {
+    "episode": 25,
+    "file": "solution_ep25_1798322531.jpg",
+    "game_type": "MEMORY",
+    "due_label": "14:30",
+    "reel_id": "18021664139752308",
+    "queued_at": "2026-12-27T01:03:06.128963+03:00"
+  },
   "used_photo_ids": [
     "882635"
   ]
