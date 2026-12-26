@@ -1,6 +1,6 @@
 {
-  "episode": 21,
-  "query_idx": 4,
+  "episode": 22,
+  "query_idx": 5,
   "used_video_ids": [
     "161917",
     "199558",
@@ -13,7 +13,8 @@
     "107303",
     "17431",
     "309857",
-    "236711"
+    "236711",
+    "94422"
   ],
   "used_local_assets": [],
   "recent_games": [
@@ -32,7 +33,8 @@
     "DETECTIVE",
     "ZOOM_PHOTO",
     "DILEMMA",
-    "RIDDLE"
+    "RIDDLE",
+    "STROOP"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -50,7 +52,8 @@
     "DETECTIVE:empty_pool",
     "ZOOM_PHOTO:avocado",
     "DILEMMA:tea_music",
-    "RIDDLE:iron_cotton"
+    "RIDDLE:iron_cotton",
+    "STROOP:YEŞİL"
   ],
   "history": [
     {
@@ -220,9 +223,26 @@
       "first_comment_id": null,
       "solution_story_id": "18111094292544362",
       "published_at": "2026-12-25T22:15:53.609913+03:00"
+    },
+    {
+      "episode": 22,
+      "game_type": "STROOP",
+      "difficulty": "ISINMA",
+      "variant": "YEŞİL",
+      "ig_media_id": "18131550959314160",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-26T13:02:38.646085+03:00"
     }
   ],
-  "pending_solution": null,
+  "pending_solution": {
+    "episode": 22,
+    "file": "solution_ep22_1798279302.jpg",
+    "game_type": "STROOP",
+    "due_label": "14:30",
+    "reel_id": "18131550959314160",
+    "queued_at": "2026-12-26T13:02:38.646054+03:00"
+  },
   "used_photo_ids": [
     "882635"
   ]
