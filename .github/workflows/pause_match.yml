@@ -4,65 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Oyun modu (auto = sıradaki/tekrarsız mod)"
+        description: "Mod (auto = sıradaki 2D mod)"
         required: false
         default: "auto"
         type: choice
         options:
           - "auto"
-          - "plug_socket"
-          - "car_park"
-          - "target_lock"
-          - "hook_ring"
-          - "box_catch"
-      folder:
-        description: "Moda özel klasör (boşsa mod varsayılanı kullanılır)"
-        required: false
-        default: ""
-        type: string
-      socket_x:
-        description: "Hedef X (boşsa moda göre otomatik)"
-        required: false
-        default: ""
-        type: string
-      socket_y:
-        description: "Hedef Y (boşsa moda göre otomatik)"
-        required: false
-        default: ""
-        type: string
-      plug_width:
-        description: "Nesne genişliği px (boşsa moda göre otomatik)"
-        required: false
-        default: ""
-        type: string
-      period_sec:
-        description: "1 tam gidiş-geliş sn (boşsa moda göre otomatik)"
-        required: false
-        default: ""
-        type: string
-      top_text:
-        description: "Üst yazı (boşsa moda göre otomatik)"
-        required: false
-        default: ""
-        type: string
-      ig_caption:
-        description: "Reels açıklaması (boşsa moda göre otomatik)"
-        required: false
-        default: ""
-        type: string
-      first_comment:
-        description: "İlk yorum (boşsa moda göre otomatik)"
-        required: false
-        default: ""
-        type: string
-      auto_remove_bg:
-        description: "plug.png beyaz arka planını otomatik temizle"
-        required: false
-        default: "true"
-        type: choice
-        options:
-          - "true"
-          - "false"
+          - "car_park_2d"
+          - "target_lock_2d"
+          - "hook_ring_2d"
+          - "box_catch_2d"
       publish_now:
         description: "Instagram'da hemen yayınla"
         required: false
@@ -71,12 +22,16 @@ on:
         options:
           - "true"
           - "false"
+  schedule:
+    - cron: "30 9 * * *"
+    - cron: "30 15 * * *"
+    - cron: "30 18 * * *"
 
 permissions:
   contents: write
 
 concurrency:
-  group: zihindosyasi-autopost
+  group: zihindosyasi-pause-match-2d
   cancel-in-progress: false
 
 jobs:
@@ -98,288 +53,41 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
 
-      - name: Python kütüphanelerini kur
-        run: pip install pillow numpy requests
+      - name: Python kütüphaneleri kur
+        run: pip install pillow requests
 
-      - name: Mod seçimi ve parametreleri hazırla
-        env:
-          IN_MODE: ${{ inputs.mode }}
-          IN_FOLDER: ${{ inputs.folder }}
-          IN_SX: ${{ inputs.socket_x }}
-          IN_SY: ${{ inputs.socket_y }}
-          IN_PW: ${{ inputs.plug_width }}
-          IN_PERIOD: ${{ inputs.period_sec }}
-          IN_TOP_TEXT: ${{ inputs.top_text }}
-          IN_CAPTION: ${{ inputs.ig_caption }}
-          IN_COMMENT: ${{ inputs.first_comment }}
+      - name: Eski priz dosyalarını temizle ve 2D video üret
         run: |
+          rm -rf output/pause_match
+          python pause_2d_factory.py --mode "${{ inputs.mode || 'auto' }}" --duration 6.0
           python - <<'PY'
-          import json
-          import os
+          import json, os
           from pathlib import Path
-
-          MODES = {
-              "plug_socket": {
-                  "folder": "yilbasi",
-                  "sx": 540, "sy": 620, "pw": 175, "period": 2.8, "hit_ang": 3.6,
-                  "top_text": "EKRANI DURDUR • IŞIĞI YAK!",
-                  "caption": "Ekranı tam prizde durdurup ışığı yakabilecek misin? ⚡ Kaçıncı denemede başardın? 👇\n\n#ekranıdurdur #oyun #refleks #challenge #zihindosyasi #reels",
-                  "comment": "İlk seferde yakalayan efsanedir! 🔥 Kaçıncı denemede oldu? 👇",
-              },
-              "car_park": {
-                  "folder": "araba_park",
-                  "sx": 540, "sy": 1180, "pw": 210, "period": 2.4, "hit_ang": 3.0,
-                  "top_text": "TEK DENEMEDE PARK ET!",
-                  "caption": "Aracı iki sarı çizginin tam arasına kilitleyebilecek misin? 🚗💨 Kaçta tuttu? 👇\n\n#parketme #arabaoyunu #refleks #zihindosyasi #reels #keşfet",
-                  "comment": "Milimetrik park edenler buradaysa sayıyı yazsın 👇",
-              },
-              "target_lock": {
-                  "folder": "hedef_tuttur",
-                  "sx": 540, "sy": 860, "pw": 180, "period": 2.2, "hit_ang": 2.8,
-                  "top_text": "TAM MERKEZDE KİLİTLE!",
-                  "caption": "Sarkaç tam hedefteyken durdur! 🎯 İmkansız mı sence? 👇\n\n#hedefituttur #oyun #odaklanma #zihindosyasi #reels",
-                  "comment": "Tek denemede kilitleyen var mı? 🔥",
-              },
-              "hook_ring": {
-                  "folder": "kanca_halka",
-                  "sx": 540, "sy": 940, "pw": 165, "period": 1.9, "hit_ang": 2.5,
-                  "top_text": "HALKAYI TAM YAKALA!",
-                  "caption": "Hızlanıyor! Kancayı halkanın içine oturtabilir misin? ⚡\n\n#refleks #challenge #zihindosyasi #reels #keşfet",
-                  "comment": "Kaçıncı replay'de tuttu? 👇",
-              },
-              "box_catch": {
-                  "folder": "kutu_takibi",
-                  "sx": 540, "sy": 1020, "pw": 195, "period": 2.1, "hit_ang": 3.2,
-                  "top_text": "DOĞRU KUTUYU DURDUR!",
-                  "caption": "Gözünü ayırma! Doğru kutuyu son anda yakalayabilecek misin? 🧠\n\n#zekoyunu #dikkat #zihindosyasi #reels",
-                  "comment": "Çözüm Story'de! Kaçta yakaladın? 👇",
-              },
-          }
-          ORDER = list(MODES.keys())
-
-          hist_path = Path("pause_factory_history.json")
-          history = []
-          if hist_path.exists():
-              try:
-                  history = json.loads(hist_path.read_text(encoding="utf-8"))
-                  if not isinstance(history, list):
-                      history = []
-              except Exception:
-                  history = []
-
-          req_mode = (os.environ.get("IN_MODE") or "auto").strip()
-          if req_mode == "auto":
-              last_mode = history[-1].get("mode") if history else None
-              if last_mode in ORDER:
-                  mode = ORDER[(ORDER.index(last_mode) + 1) % len(ORDER)]
-              else:
-                  mode = ORDER[0]
-          else:
-              mode = req_mode if req_mode in MODES else "plug_socket"
-
-          cfg = MODES[mode]
-          folder = (os.environ.get("IN_FOLDER") or "").strip() or cfg["folder"]
-          if not (Path("assets/pause_match") / folder).is_dir() and (Path("assets/pause_match") / "yilbasi").is_dir():
-              print(f"[WARN] '{folder}' klasörü yok, 'yilbasi' fallback kullanılıyor.")
-              folder = "yilbasi"
-
-          sx = (os.environ.get("IN_SX") or "").strip() or str(cfg["sx"])
-          sy = (os.environ.get("IN_SY") or "").strip() or str(cfg["sy"])
-          pw = (os.environ.get("IN_PW") or "").strip() or str(cfg["pw"])
-          period = (os.environ.get("IN_PERIOD") or "").strip() or str(cfg["period"])
-          top_text = os.environ.get("IN_TOP_TEXT")
-          if top_text is None or top_text == "":
-              top_text = cfg["top_text"]
-          caption = os.environ.get("IN_CAPTION") or cfg["caption"]
-          comment = os.environ.get("IN_COMMENT")
-          if comment is None or comment == "":
-              comment = cfg["comment"]
-
+          meta = json.loads(Path("output/pause_match/meta.json").read_text(encoding="utf-8"))
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as ef:
-              ef.write(f"PM_MODE={mode}\n")
-              ef.write(f"PM_FOLDER={folder}\n")
-              ef.write(f"PM_SX={sx}\n")
-              ef.write(f"PM_SY={sy}\n")
-              ef.write(f"PM_PW={pw}\n")
-              ef.write(f"PM_PERIOD={period}\n")
-              ef.write(f"PM_HIT_ANG={cfg['hit_ang']}\n")
-              ef.write(f"PM_CAPTION={top_text.replace(chr(10), ' ')}\n")
-
-          Path("_pm_meta.json").write_text(
-              json.dumps({
-                  "mode": mode,
-                  "folder": folder,
-                  "caption": caption,
-                  "comment": comment,
-              }, ensure_ascii=False),
-              encoding="utf-8",
-          )
-          print(f"[MODE] Seçilen mod: {mode} | Klasör: {folder}")
+              ef.write(f"PM_VIDEO_REL={meta['video_file']}\n")
+              ef.write(f"PM_COVER_REL={meta['cover_file']}\n")
+              ef.write(f"PM_SOL_REL={meta['solution_file']}\n")
+              ef.write(f"PM_MODE={meta['mode']}\n")
+              ef.write(f"PM_HASH={meta['hash']}\n")
           PY
 
-      - name: Video ve kapak görseli üret
-        env:
-          PM_AUTO_BG: ${{ inputs.auto_remove_bg }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          import re
-          import shutil
-          import subprocess
-          from collections import deque
-          from datetime import datetime, timezone
-          from pathlib import Path
-          import numpy as np
-          from PIL import Image
-
-          RESAMPLE_LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
-          script_path = Path("pause_match.py")
-          if not script_path.exists():
-              raise FileNotFoundError("pause_match.py depo kök dizininde bulunamadı!")
-
-          raw_folder = (os.environ.get("PM_FOLDER") or "yilbasi").strip().strip("/")
-          folder = Path("assets/pause_match") / raw_folder
-          if not folder.is_dir():
-              raise FileNotFoundError(f"Klasör bulunamadı: {folder}")
-
-          def find_img(base_dir: Path, stem: str) -> Path:
-              for ext in (".png", ".jpg", ".jpeg", ".webp", ".PNG", ".JPG", ".JPEG", ".WEBP"):
-                  cand = base_dir / f"{stem}{ext}"
-                  if cand.exists():
-                      return cand
-              found = [p.name for p in sorted(base_dir.iterdir())]
-              raise FileNotFoundError(f"Eksik görsel: {base_dir}/{stem}.* | Klasördekiler: {found}")
-
-          sad_path = find_img(folder, "sad")
-          happy_path = find_img(folder, "happy")
-          plug_path = find_img(folder, "plug")
-
-          music_path = folder / "music.mp3"
-          for m_name in ("music.mp3", "music.wav", "music.m4a", "music.MP3", "music.WAV", "music.M4A"):
-              cand = folder / m_name
-              if cand.exists():
-                  music_path = cand
-                  break
-
-          sx = int(float(os.environ.get("PM_SX") or 540))
-          sy = int(float(os.environ.get("PM_SY") or 620))
-          py = -60
-          plug_w = int(float(os.environ.get("PM_PW") or 175))
-          period = float(os.environ.get("PM_PERIOD") or 2.8)
-          hit_ang = float(os.environ.get("PM_HIT_ANG") or 3.6)
-          cycles = 3
-          max_ang = 34.0
-          top_caption = os.environ.get("PM_CAPTION", "")
-          auto_bg = (os.environ.get("PM_AUTO_BG") or "true").lower() == "true"
-
-          safe_folder = re.sub(r"[^a-zA-Z0-9_-]+", "_", raw_folder).strip("_") or "yilbasi"
-          ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-
-          out_dir = Path("output/pause_match")
-          if out_dir.exists():
-              shutil.rmtree(out_dir)
-          out_dir.mkdir(parents=True, exist_ok=True)
-
-          out_video = out_dir / f"pm_{safe_folder}_{ts}.mp4"
-          out_cover = out_dir / f"pm_{safe_folder}_{ts}_cover.jpg"
-          plug_out = Path("output/_tmp_plug.png")
-          plug_out.parent.mkdir(parents=True, exist_ok=True)
-
-          plug_img = Image.open(plug_path).convert("RGBA")
-          arr = np.array(plug_img, dtype=np.uint8)
-          edge_alpha = np.concatenate([arr[0, :, 3], arr[-1, :, 3], arr[:, 0, 3], arr[:, -1, 3]])
-          if auto_bg and (edge_alpha < 200).mean() < 0.05:
-              max_side = 600
-              if max(plug_img.size) > max_side:
-                  sc = max_side / max(plug_img.size)
-                  plug_img = plug_img.resize(
-                      (max(1, int(plug_img.width * sc)), max(1, int(plug_img.height * sc))),
-                      RESAMPLE_LANCZOS,
-                  )
-              arr = np.array(plug_img, dtype=np.uint8)
-              h, w = arr.shape[:2]
-              rgb = arr[:, :, :3].astype(np.int16)
-              sat = rgb.max(axis=2) - rgb.min(axis=2)
-              is_cand = (rgb.min(axis=2) >= 215) & (sat <= 38)
-              visited = np.zeros((h, w), dtype=bool)
-              q = deque()
-              for x in range(w):
-                  for y in (0, h - 1):
-                      if is_cand[y, x] and not visited[y, x]:
-                          visited[y, x] = True
-                          q.append((y, x))
-              for y in range(h):
-                  for x in (0, w - 1):
-                      if is_cand[y, x] and not visited[y, x]:
-                          visited[y, x] = True
-                          q.append((y, x))
-              while q:
-                  cy, cx = q.popleft()
-                  for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
-                      if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_cand[ny, nx]:
-                          visited[ny, nx] = True
-                          q.append((ny, nx))
-              arr[visited, 3] = 0
-              plug_img = Image.fromarray(arr, mode="RGBA")
-          bbox = plug_img.getbbox()
-          if bbox:
-              plug_img = plug_img.crop(bbox)
-          plug_img.save(plug_out)
-
-          src = script_path.read_text(encoding="utf-8")
-          replacements = {
-              "ASSET_DIR": f"Path({folder.as_posix()!r})",
-              "SAD_PATH": f"Path({sad_path.as_posix()!r})",
-              "HAPPY_PATH": f"Path({happy_path.as_posix()!r})",
-              "PLUG_PATH": f"Path({plug_out.as_posix()!r})",
-              "MUSIC_PATH": f"Path({music_path.as_posix()!r})",
-              "OUT_VIDEO": f"Path({out_video.as_posix()!r})",
-              "SOCKET_CENTER": f"({sx}, {sy})",
-              "PIVOT": f"({sx}, {py})",
-              "PLUG_WIDTH": f"{plug_w}",
-              "PERIOD_SEC": f"{period}",
-              "CYCLES": f"{cycles}",
-              "MAX_ANGLE_DEG": f"{max_ang}",
-              "HIT_ANGLE_DEG": f"{hit_ang}",
-              "TOP_CAPTION": repr(top_caption),
-          }
-          for name, expr in replacements.items():
-              src, _ = re.subn(rf"^{name}\s*=.*$", lambda _m, e=expr, k=name: f"{k} = {e}", src, flags=re.MULTILINE)
-          src = src.replace('"-c:a", "aac"', '"-c:a", "aac", "-ar", "44100", "-ac", "2"')
-
-          run_copy = Path("_run_pause.py")
-          compile(src, str(run_copy), "exec")
-          run_copy.write_text(src, encoding="utf-8")
-          subprocess.run(["python", str(run_copy)], check=True)
-
-          subprocess.run(
-              ["ffmpeg", "-y", "-i", str(out_video), "-frames:v", "1", "-q:v", "2", str(out_cover)],
-              check=True,
-          )
-          if not out_video.exists() or out_video.stat().st_size < 50_000:
-              raise RuntimeError("Video üretilemedi veya dosya çok küçük.")
-
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as ef:
-              ef.write(f"PM_VIDEO_REL={out_video.as_posix()}\n")
-              ef.write(f"PM_COVER_REL={out_cover.as_posix()}\n")
-          PY
-
-      - name: Önizleme olarak kaydet (yayın kapalıysa)
+      - name: Önizleme olarak kaydet
         if: ${{ inputs.publish_now == 'false' }}
         uses: actions/upload-artifact@v4
         with:
-          name: pause-match-onizleme
+          name: pause-match-2d-onizleme
           path: output/pause_match/
           retention-days: 3
 
-      - name: Medya dosyalarını depoya gönder
+      - name: Yeni 2D medyayı depoya gönder
         if: ${{ inputs.publish_now != 'false' }}
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f -A output/pause_match
-          git diff --cached --quiet || git commit -m "chore: publish pause match media [skip ci]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -rf --ignore-unmatch output/pause_match || true
+          git add -f output/pause_match
+          git diff --cached --quiet || git commit -m "chore: publish 2d pause match media [skip ci]"
           git push
 
       - name: Instagram Reels + İlk Yorum yayınla ve geçmişi kaydet
@@ -393,136 +101,113 @@ jobs:
           REPO_SLUG: ${{ github.repository }}
         run: |
           python - <<'PY'
-          import json
-          import os
-          import subprocess
-          import time
+          import json, os, subprocess, time
           from datetime import datetime, timezone
           from pathlib import Path
           import requests
 
-          ig_user = os.environ.get("IG_USER_ID", "").strip()
-          ig_token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+          ig_user = os.environ["IG_USER_ID"].strip()
+          ig_token = os.environ["IG_ACCESS_TOKEN"].strip()
           graph_ver = os.environ.get("IG_GRAPH_VERSION", "").strip() or "v22.0"
           tg_token = os.environ.get("TG_BOT_TOKEN", "").strip()
           tg_chat = os.environ.get("TG_CHAT_ID", "").strip()
-          repo_slug = os.environ.get("REPO_SLUG", "").strip()
-          branch = "main"
-          video_rel = os.environ.get("PM_VIDEO_REL", "").strip()
-          cover_rel = os.environ.get("PM_COVER_REL", "").strip()
-          meta = json.loads(Path("_pm_meta.json").read_text(encoding="utf-8"))
-          caption = meta["caption"].strip()
-          first_comment = meta["comment"].strip()
-          mode_name = meta["mode"]
-          folder_name = meta["folder"]
+          repo_slug = os.environ["REPO_SLUG"].strip()
+
+          meta = json.loads(Path("output/pause_match/meta.json").read_text(encoding="utf-8"))
+          base_raw = f"https://raw.githubusercontent.com/{repo_slug}/main"
+          video_url = f"{base_raw}/{meta['video_file']}"
+          cover_url = f"{base_raw}/{meta['cover_file']}"
 
           def notify(msg: str) -> None:
-              if not tg_token or not tg_chat:
-                  return
-              try:
-                  requests.post(
-                      f"https://api.telegram.org/bot{tg_token}/sendMessage",
-                      json={"chat_id": tg_chat, "text": msg[:3900]},
-                      timeout=15,
-                  )
-              except Exception as exc:
-                  print(f"[WARN] Telegram bildirimi gönderilemedi: {exc}")
+              if tg_token and tg_chat:
+                  try:
+                      requests.post(
+                          f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                          json={"chat_id": tg_chat, "text": msg[:3900]},
+                          timeout=15,
+                      )
+                  except Exception:
+                      pass
 
           try:
-              if not ig_user or not ig_token:
-                  raise RuntimeError("IG_USER_ID veya IG_ACCESS_TOKEN secret tanımlı değil.")
-              base_raw = f"https://raw.githubusercontent.com/{repo_slug}/{branch}"
-              video_url = f"{base_raw}/{video_rel}"
-              cover_url = f"{base_raw}/{cover_rel}" if cover_rel else ""
-
-              for url in ([video_url, cover_url] if cover_url else [video_url]):
+              for url in (video_url, cover_url):
                   ready = False
-                  for attempt in range(1, 7):
+                  for _ in range(8):
                       try:
-                          rr = requests.get(url, stream=True, timeout=15)
-                          rr.close()
-                          if rr.status_code == 200:
+                          r = requests.get(url, stream=True, timeout=15)
+                          r.close()
+                          if r.status_code == 200:
                               ready = True
                               break
                       except Exception:
                           pass
                       time.sleep(5)
                   if not ready:
-                      raise RuntimeError(f"Medya URL erişilebilir olmadı: {url}")
+                      raise RuntimeError(f"URL hazır değil: {url}")
 
-              api_base = f"https://graph.facebook.com/{graph_ver}"
-              payload = {
-                  "media_type": "REELS",
-                  "video_url": video_url,
-                  "caption": caption,
-                  "share_to_feed": "true",
-                  "access_token": ig_token,
-              }
-              if cover_url:
-                  payload["cover_url"] = cover_url
-
-              cr = requests.post(f"{api_base}/{ig_user}/media", data=payload, timeout=30)
-              if cr.status_code != 200:
-                  raise RuntimeError(f"Container oluşturulamadı ({cr.status_code}): {cr.text[:800]}")
-              creation_id = cr.json().get("id")
-
-              finished = False
-              for _ in range(1, 31):
-                  time.sleep(8)
-                  sr = requests.get(
-                      f"{api_base}/{creation_id}",
-                      params={"fields": "status_code,status", "access_token": ig_token},
-                      timeout=20,
-                  )
-                  sdata = sr.json() if sr.headers.get("content-type", "").startswith("application/json") else {}
-                  code = sdata.get("status_code", "")
-                  if code in ("FINISHED", "PUBLISHED"):
-                      finished = True
-                      break
-                  if code in ("ERROR", "EXPIRED"):
-                      raise RuntimeError(f"Instagram video işleme hatası: {sdata}")
-              if not finished:
-                  raise RuntimeError("Instagram video işleme zaman aşımına uğradı.")
-
-              pr = requests.post(
-                  f"{api_base}/{ig_user}/media_publish",
-                  data={"creation_id": creation_id, "access_token": ig_token},
+              api = f"https://graph.facebook.com/{graph_ver}"
+              cr = requests.post(
+                  f"{api}/{ig_user}/media",
+                  data={
+                      "media_type": "REELS",
+                      "video_url": video_url,
+                      "cover_url": cover_url,
+                      "caption": meta["caption"],
+                      "share_to_feed": "true",
+                      "access_token": ig_token,
+                  },
                   timeout=30,
               )
-              if pr.status_code != 200:
-                  raise RuntimeError(f"Yayınlama hatası ({pr.status_code}): {pr.text[:800]}")
-              media_id = pr.json().get("id")
+              cr.raise_for_status()
+              cid = cr.json()["id"]
 
-              if first_comment and media_id:
+              for _ in range(35):
+                  time.sleep(8)
+                  sr = requests.get(
+                      f"{api}/{cid}",
+                      params={"fields": "status_code", "access_token": ig_token},
+                      timeout=20,
+                  )
+                  code = sr.json().get("status_code", "")
+                  if code in ("FINISHED", "PUBLISHED"):
+                      break
+                  if code in ("ERROR", "EXPIRED"):
+                      raise RuntimeError(f"IG hata: {sr.text}")
+
+              pr = requests.post(
+                  f"{api}/{ig_user}/media_publish",
+                  data={"creation_id": cid, "access_token": ig_token},
+                  timeout=30,
+              )
+              pr.raise_for_status()
+              media_id = pr.json()["id"]
+
+              if meta.get("comment"):
                   requests.post(
-                      f"{api_base}/{media_id}/comments",
-                      data={"message": first_comment, "access_token": ig_token},
+                      f"{api}/{media_id}/comments",
+                      data={"message": meta["comment"], "access_token": ig_token},
                       timeout=20,
                   )
 
               hist_path = Path("pause_factory_history.json")
-              hist = []
-              if hist_path.exists():
-                  try:
-                      hist = json.loads(hist_path.read_text(encoding="utf-8"))
-                  except Exception:
-                      hist = []
+              hist = json.loads(hist_path.read_text(encoding="utf-8")) if hist_path.exists() else []
               hist.append({
-                  "mode": mode_name,
-                  "folder": folder_name,
+                  "mode": meta["mode"],
+                  "hash": meta["hash"],
                   "media_id": media_id,
+                  "solution_file": meta["solution_file"],
                   "posted_at": datetime.now(timezone.utc).isoformat(),
               })
-              hist_path.write_text(json.dumps(hist[-200:], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              hist_path.write_text(json.dumps(hist[-300:], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
               subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
               subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
               subprocess.run(["git", "add", "pause_factory_history.json"], check=True)
-              subprocess.run(["git", "commit", "-m", f"chore: record pause match {mode_name} [skip ci]"], check=False)
+              subprocess.run(["git", "commit", "-m", f"chore: record 2d {meta['mode']} [skip ci]"], check=False)
               subprocess.run(["git", "push"], check=False)
 
-              notify(f"✅ Pause Match Reels yayınlandı!\nMod: {mode_name}\nKlasör: {folder_name}\nMedia ID: {media_id}")
+              notify(f"✅ 2D Pause Match yayınlandı!\nMod: {meta['mode']}\nMedia ID: {media_id}")
           except Exception as exc:
-              notify(f"❌ Pause Match Reels yayınlanamadı!\nHata: {exc}")
+              notify(f"❌ 2D Pause Match hatası:\n{exc}")
               raise
           PY
