@@ -3,45 +3,57 @@ name: Pause Match Yayinla
 on:
   workflow_dispatch:
     inputs:
-      folder:
-        description: "assets/pause_match/ altındaki klasör adı"
+      mode:
+        description: "Oyun modu (auto = sıradaki/tekrarsız mod)"
         required: false
-        default: "yilbasi"
+        default: "auto"
+        type: choice
+        options:
+          - "auto"
+          - "plug_socket"
+          - "car_park"
+          - "target_lock"
+          - "hook_ring"
+          - "box_catch"
+      folder:
+        description: "Moda özel klasör (boşsa mod varsayılanı kullanılır)"
+        required: false
+        default: ""
         type: string
       socket_x:
-        description: "Priz/hedef X koordinatı (1080 genişlikte)"
+        description: "Hedef X (boşsa moda göre otomatik)"
         required: false
-        default: "540"
+        default: ""
         type: string
       socket_y:
-        description: "Priz/hedef Y koordinatı (1920 yükseklikte)"
+        description: "Hedef Y (boşsa moda göre otomatik)"
         required: false
-        default: "620"
+        default: ""
         type: string
       plug_width:
-        description: "Sallanan nesne genişliği (px)"
+        description: "Nesne genişliği px (boşsa moda göre otomatik)"
         required: false
-        default: "175"
+        default: ""
         type: string
       period_sec:
-        description: "1 tam gidiş-geliş süresi (sn)"
+        description: "1 tam gidiş-geliş sn (boşsa moda göre otomatik)"
         required: false
-        default: "2.8"
+        default: ""
         type: string
       top_text:
-        description: "Video üstündeki yazı (boş bırakırsan gizlenir)"
+        description: "Üst yazı (boşsa moda göre otomatik)"
         required: false
-        default: "EKRANI DURDUR • IŞIĞI YAK!"
+        default: ""
         type: string
       ig_caption:
-        description: "Instagram Reels açıklaması ve hashtagler"
+        description: "Reels açıklaması (boşsa moda göre otomatik)"
         required: false
-        default: "Ekranı tam prizde durdurup ışığı yakabilecek misin? ⚡ Kaçıncı denemede başardın, yorumlara yaz! 👇\n\n#ekranıdurdur #oyun #refleks #challenge #zihindosyasi #reels #yılbaşı #keşfet"
+        default: ""
         type: string
       first_comment:
-        description: "İlk yorum (boş bırakırsan atılmaz)"
+        description: "İlk yorum (boşsa moda göre otomatik)"
         required: false
-        default: "İlk seferde yakalayan efsanedir! 🔥 Kaçıncı denemede oldu? 👇"
+        default: ""
         type: string
       auto_remove_bg:
         description: "plug.png beyaz arka planını otomatik temizle"
@@ -89,17 +101,128 @@ jobs:
       - name: Python kütüphanelerini kur
         run: pip install pillow numpy requests
 
+      - name: Mod seçimi ve parametreleri hazırla
+        env:
+          IN_MODE: ${{ inputs.mode }}
+          IN_FOLDER: ${{ inputs.folder }}
+          IN_SX: ${{ inputs.socket_x }}
+          IN_SY: ${{ inputs.socket_y }}
+          IN_PW: ${{ inputs.plug_width }}
+          IN_PERIOD: ${{ inputs.period_sec }}
+          IN_TOP_TEXT: ${{ inputs.top_text }}
+          IN_CAPTION: ${{ inputs.ig_caption }}
+          IN_COMMENT: ${{ inputs.first_comment }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          MODES = {
+              "plug_socket": {
+                  "folder": "yilbasi",
+                  "sx": 540, "sy": 620, "pw": 175, "period": 2.8, "hit_ang": 3.6,
+                  "top_text": "EKRANI DURDUR • IŞIĞI YAK!",
+                  "caption": "Ekranı tam prizde durdurup ışığı yakabilecek misin? ⚡ Kaçıncı denemede başardın? 👇\n\n#ekranıdurdur #oyun #refleks #challenge #zihindosyasi #reels",
+                  "comment": "İlk seferde yakalayan efsanedir! 🔥 Kaçıncı denemede oldu? 👇",
+              },
+              "car_park": {
+                  "folder": "araba_park",
+                  "sx": 540, "sy": 1180, "pw": 210, "period": 2.4, "hit_ang": 3.0,
+                  "top_text": "TEK DENEMEDE PARK ET!",
+                  "caption": "Aracı iki sarı çizginin tam arasına kilitleyebilecek misin? 🚗💨 Kaçta tuttu? 👇\n\n#parketme #arabaoyunu #refleks #zihindosyasi #reels #keşfet",
+                  "comment": "Milimetrik park edenler buradaysa sayıyı yazsın 👇",
+              },
+              "target_lock": {
+                  "folder": "hedef_tuttur",
+                  "sx": 540, "sy": 860, "pw": 180, "period": 2.2, "hit_ang": 2.8,
+                  "top_text": "TAM MERKEZDE KİLİTLE!",
+                  "caption": "Sarkaç tam hedefteyken durdur! 🎯 İmkansız mı sence? 👇\n\n#hedefituttur #oyun #odaklanma #zihindosyasi #reels",
+                  "comment": "Tek denemede kilitleyen var mı? 🔥",
+              },
+              "hook_ring": {
+                  "folder": "kanca_halka",
+                  "sx": 540, "sy": 940, "pw": 165, "period": 1.9, "hit_ang": 2.5,
+                  "top_text": "HALKAYI TAM YAKALA!",
+                  "caption": "Hızlanıyor! Kancayı halkanın içine oturtabilir misin? ⚡\n\n#refleks #challenge #zihindosyasi #reels #keşfet",
+                  "comment": "Kaçıncı replay'de tuttu? 👇",
+              },
+              "box_catch": {
+                  "folder": "kutu_takibi",
+                  "sx": 540, "sy": 1020, "pw": 195, "period": 2.1, "hit_ang": 3.2,
+                  "top_text": "DOĞRU KUTUYU DURDUR!",
+                  "caption": "Gözünü ayırma! Doğru kutuyu son anda yakalayabilecek misin? 🧠\n\n#zekoyunu #dikkat #zihindosyasi #reels",
+                  "comment": "Çözüm Story'de! Kaçta yakaladın? 👇",
+              },
+          }
+          ORDER = list(MODES.keys())
+
+          hist_path = Path("pause_factory_history.json")
+          history = []
+          if hist_path.exists():
+              try:
+                  history = json.loads(hist_path.read_text(encoding="utf-8"))
+                  if not isinstance(history, list):
+                      history = []
+              except Exception:
+                  history = []
+
+          req_mode = (os.environ.get("IN_MODE") or "auto").strip()
+          if req_mode == "auto":
+              last_mode = history[-1].get("mode") if history else None
+              if last_mode in ORDER:
+                  mode = ORDER[(ORDER.index(last_mode) + 1) % len(ORDER)]
+              else:
+                  mode = ORDER[0]
+          else:
+              mode = req_mode if req_mode in MODES else "plug_socket"
+
+          cfg = MODES[mode]
+          folder = (os.environ.get("IN_FOLDER") or "").strip() or cfg["folder"]
+          if not (Path("assets/pause_match") / folder).is_dir() and (Path("assets/pause_match") / "yilbasi").is_dir():
+              print(f"[WARN] '{folder}' klasörü yok, 'yilbasi' fallback kullanılıyor.")
+              folder = "yilbasi"
+
+          sx = (os.environ.get("IN_SX") or "").strip() or str(cfg["sx"])
+          sy = (os.environ.get("IN_SY") or "").strip() or str(cfg["sy"])
+          pw = (os.environ.get("IN_PW") or "").strip() or str(cfg["pw"])
+          period = (os.environ.get("IN_PERIOD") or "").strip() or str(cfg["period"])
+          top_text = os.environ.get("IN_TOP_TEXT")
+          if top_text is None or top_text == "":
+              top_text = cfg["top_text"]
+          caption = os.environ.get("IN_CAPTION") or cfg["caption"]
+          comment = os.environ.get("IN_COMMENT")
+          if comment is None or comment == "":
+              comment = cfg["comment"]
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as ef:
+              ef.write(f"PM_MODE={mode}\n")
+              ef.write(f"PM_FOLDER={folder}\n")
+              ef.write(f"PM_SX={sx}\n")
+              ef.write(f"PM_SY={sy}\n")
+              ef.write(f"PM_PW={pw}\n")
+              ef.write(f"PM_PERIOD={period}\n")
+              ef.write(f"PM_HIT_ANG={cfg['hit_ang']}\n")
+              ef.write(f"PM_CAPTION={top_text.replace(chr(10), ' ')}\n")
+
+          Path("_pm_meta.json").write_text(
+              json.dumps({
+                  "mode": mode,
+                  "folder": folder,
+                  "caption": caption,
+                  "comment": comment,
+              }, ensure_ascii=False),
+              encoding="utf-8",
+          )
+          print(f"[MODE] Seçilen mod: {mode} | Klasör: {folder}")
+          PY
+
       - name: Video ve kapak görseli üret
         env:
-          PM_FOLDER: ${{ inputs.folder }}
-          PM_SX: ${{ inputs.socket_x }}
-          PM_SY: ${{ inputs.socket_y }}
-          PM_PW: ${{ inputs.plug_width }}
-          PM_PERIOD: ${{ inputs.period_sec }}
-          PM_CAPTION: ${{ inputs.top_text }}
           PM_AUTO_BG: ${{ inputs.auto_remove_bg }}
         run: |
           python - <<'PY'
+          import json
           import os
           import re
           import shutil
@@ -111,7 +234,6 @@ jobs:
           from PIL import Image
 
           RESAMPLE_LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
-
           script_path = Path("pause_match.py")
           if not script_path.exists():
               raise FileNotFoundError("pause_match.py depo kök dizininde bulunamadı!")
@@ -145,9 +267,9 @@ jobs:
           py = -60
           plug_w = int(float(os.environ.get("PM_PW") or 175))
           period = float(os.environ.get("PM_PERIOD") or 2.8)
+          hit_ang = float(os.environ.get("PM_HIT_ANG") or 3.6)
           cycles = 3
           max_ang = 34.0
-          hit_ang = 3.6
           top_caption = os.environ.get("PM_CAPTION", "")
           auto_bg = (os.environ.get("PM_AUTO_BG") or "true").lower() == "true"
 
@@ -164,12 +286,10 @@ jobs:
           plug_out = Path("output/_tmp_plug.png")
           plug_out.parent.mkdir(parents=True, exist_ok=True)
 
-          # plug.png beyaz arka plan temizliği + boş kenar kırpma
           plug_img = Image.open(plug_path).convert("RGBA")
           arr = np.array(plug_img, dtype=np.uint8)
           edge_alpha = np.concatenate([arr[0, :, 3], arr[-1, :, 3], arr[:, 0, 3], arr[:, -1, 3]])
           if auto_bg and (edge_alpha < 200).mean() < 0.05:
-              print("[BG] plug.png arka planı opak görünüyor, beyaz arka plan temizleniyor...")
               max_side = 600
               if max(plug_img.size) > max_side:
                   sc = max_side / max(plug_img.size)
@@ -226,8 +346,6 @@ jobs:
           }
           for name, expr in replacements.items():
               src, _ = re.subn(rf"^{name}\s*=.*$", lambda _m, e=expr, k=name: f"{k} = {e}", src, flags=re.MULTILINE)
-
-          # Reels uyumu için stereo 44.1 kHz AAC zorla
           src = src.replace('"-c:a", "aac"', '"-c:a", "aac", "-ar", "44100", "-ac", "2"')
 
           run_copy = Path("_run_pause.py")
@@ -235,21 +353,16 @@ jobs:
           run_copy.write_text(src, encoding="utf-8")
           subprocess.run(["python", str(run_copy)], check=True)
 
-          # İlk kareden 1080x1920 kapak JPEG çıkar
           subprocess.run(
               ["ffmpeg", "-y", "-i", str(out_video), "-frames:v", "1", "-q:v", "2", str(out_cover)],
               check=True,
           )
-
           if not out_video.exists() or out_video.stat().st_size < 50_000:
               raise RuntimeError("Video üretilemedi veya dosya çok küçük.")
 
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as ef:
               ef.write(f"PM_VIDEO_REL={out_video.as_posix()}\n")
               ef.write(f"PM_COVER_REL={out_cover.as_posix()}\n")
-
-          print(f"[OK] Video: {out_video.as_posix()} ({out_video.stat().st_size // 1024} KB)")
-          print(f"[OK] Kapak: {out_cover.as_posix()}")
           PY
 
       - name: Önizleme olarak kaydet (yayın kapalıysa)
@@ -269,7 +382,7 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: publish pause match media [skip ci]"
           git push
 
-      - name: Instagram Reels + İlk Yorum yayınla
+      - name: Instagram Reels + İlk Yorum yayınla ve geçmişi kaydet
         if: ${{ inputs.publish_now != 'false' }}
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -278,14 +391,14 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           REPO_SLUG: ${{ github.repository }}
-          BRANCH_NAME: ${{ github.ref_name }}
-          IG_CAPTION: ${{ inputs.ig_caption }}
-          FIRST_COMMENT: ${{ inputs.first_comment }}
-          PM_FOLDER: ${{ inputs.folder }}
         run: |
           python - <<'PY'
+          import json
           import os
+          import subprocess
           import time
+          from datetime import datetime, timezone
+          from pathlib import Path
           import requests
 
           ig_user = os.environ.get("IG_USER_ID", "").strip()
@@ -294,12 +407,14 @@ jobs:
           tg_token = os.environ.get("TG_BOT_TOKEN", "").strip()
           tg_chat = os.environ.get("TG_CHAT_ID", "").strip()
           repo_slug = os.environ.get("REPO_SLUG", "").strip()
-          branch = os.environ.get("BRANCH_NAME", "main").strip() or "main"
+          branch = "main"
           video_rel = os.environ.get("PM_VIDEO_REL", "").strip()
           cover_rel = os.environ.get("PM_COVER_REL", "").strip()
-          caption = os.environ.get("IG_CAPTION", "").strip()
-          first_comment = os.environ.get("FIRST_COMMENT", "").strip()
-          folder_name = os.environ.get("PM_FOLDER", "yilbasi").strip()
+          meta = json.loads(Path("_pm_meta.json").read_text(encoding="utf-8"))
+          caption = meta["caption"].strip()
+          first_comment = meta["comment"].strip()
+          mode_name = meta["mode"]
+          folder_name = meta["folder"]
 
           def notify(msg: str) -> None:
               if not tg_token or not tg_chat:
@@ -316,14 +431,10 @@ jobs:
           try:
               if not ig_user or not ig_token:
                   raise RuntimeError("IG_USER_ID veya IG_ACCESS_TOKEN secret tanımlı değil.")
-              if not repo_slug or not video_rel:
-                  raise RuntimeError("REPO_SLUG veya video yolu eksik.")
-
               base_raw = f"https://raw.githubusercontent.com/{repo_slug}/{branch}"
               video_url = f"{base_raw}/{video_rel}"
               cover_url = f"{base_raw}/{cover_rel}" if cover_rel else ""
 
-              # Push sonrası GitHub raw URL erişilebilirliğini bekle
               for url in ([video_url, cover_url] if cover_url else [video_url]):
                   ready = False
                   for attempt in range(1, 7):
@@ -333,12 +444,11 @@ jobs:
                           if rr.status_code == 200:
                               ready = True
                               break
-                          print(f"[WAIT] {url} -> HTTP {rr.status_code} (deneme {attempt}/6)")
-                      except Exception as exc:
-                          print(f"[WAIT] {url} -> {exc} (deneme {attempt}/6)")
+                      except Exception:
+                          pass
                       time.sleep(5)
                   if not ready:
-                      raise RuntimeError(f"Medya URL erişilebilir olmadı: {url} (Repo gizliyse Instagram çekemez)")
+                      raise RuntimeError(f"Medya URL erişilebilir olmadı: {url}")
 
               api_base = f"https://graph.facebook.com/{graph_ver}"
               payload = {
@@ -355,13 +465,9 @@ jobs:
               if cr.status_code != 200:
                   raise RuntimeError(f"Container oluşturulamadı ({cr.status_code}): {cr.text[:800]}")
               creation_id = cr.json().get("id")
-              if not creation_id:
-                  raise RuntimeError(f"creation_id dönmedi: {cr.text[:800]}")
-              print(f"[IG] Container oluşturuldu: {creation_id}")
 
-              # İşleme tamamlanana kadar bekle
               finished = False
-              for i in range(1, 31):
+              for _ in range(1, 31):
                   time.sleep(8)
                   sr = requests.get(
                       f"{api_base}/{creation_id}",
@@ -370,7 +476,6 @@ jobs:
                   )
                   sdata = sr.json() if sr.headers.get("content-type", "").startswith("application/json") else {}
                   code = sdata.get("status_code", "")
-                  print(f"[IG] Durum ({i}/30): {code} | {sdata.get('status', '')}")
                   if code in ("FINISHED", "PUBLISHED"):
                       finished = True
                       break
@@ -379,7 +484,6 @@ jobs:
               if not finished:
                   raise RuntimeError("Instagram video işleme zaman aşımına uğradı.")
 
-              # Yayınla
               pr = requests.post(
                   f"{api_base}/{ig_user}/media_publish",
                   data={"creation_id": creation_id, "access_token": ig_token},
@@ -388,25 +492,36 @@ jobs:
               if pr.status_code != 200:
                   raise RuntimeError(f"Yayınlama hatası ({pr.status_code}): {pr.text[:800]}")
               media_id = pr.json().get("id")
-              print(f"[IG OK] Reels yayınlandı! media_id={media_id}")
 
-              # İlk yorum
               if first_comment and media_id:
+                  requests.post(
+                      f"{api_base}/{media_id}/comments",
+                      data={"message": first_comment, "access_token": ig_token},
+                      timeout=20,
+                  )
+
+              hist_path = Path("pause_factory_history.json")
+              hist = []
+              if hist_path.exists():
                   try:
-                      cmr = requests.post(
-                          f"{api_base}/{media_id}/comments",
-                          data={"message": first_comment, "access_token": ig_token},
-                          timeout=20,
-                      )
-                      if cmr.status_code == 200:
-                          print("[IG OK] İlk yorum atıldı.")
-                      else:
-                          print(f"[WARN] İlk yorum atılamadı ({cmr.status_code}): {cmr.text[:400]}")
-                  except Exception as exc:
-                      print(f"[WARN] İlk yorum hatası: {exc}")
+                      hist = json.loads(hist_path.read_text(encoding="utf-8"))
+                  except Exception:
+                      hist = []
+              hist.append({
+                  "mode": mode_name,
+                  "folder": folder_name,
+                  "media_id": media_id,
+                  "posted_at": datetime.now(timezone.utc).isoformat(),
+              })
+              hist_path.write_text(json.dumps(hist[-200:], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-              notify(f"✅ Pause Match Reels yayınlandı!\nKlasör: {folder_name}\nMedia ID: {media_id}")
+              subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+              subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+              subprocess.run(["git", "add", "pause_factory_history.json"], check=True)
+              subprocess.run(["git", "commit", "-m", f"chore: record pause match {mode_name} [skip ci]"], check=False)
+              subprocess.run(["git", "push"], check=False)
 
+              notify(f"✅ Pause Match Reels yayınlandı!\nMod: {mode_name}\nKlasör: {folder_name}\nMedia ID: {media_id}")
           except Exception as exc:
               notify(f"❌ Pause Match Reels yayınlanamadı!\nHata: {exc}")
               raise
