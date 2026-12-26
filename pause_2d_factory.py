@@ -2,7 +2,6 @@ import argparse
 import hashlib
 import json
 import math
-import os
 import random
 import shutil
 import subprocess
@@ -16,9 +15,9 @@ FPS = 30
 MODES = ("car_park_2d", "target_lock_2d", "hook_ring_2d", "box_catch_2d")
 
 PALETTES = [
-    {"bg": (12, 15, 28), "accent": (255, 196, 0), "secondary": (0, 229, 255), "ok": (46, 213, 115), "fail": (255, 71, 87)},
-    {"bg": (18, 12, 26), "accent": (255, 120, 40), "secondary": (180, 90, 255), "ok": (56, 228, 148), "fail": (255, 64, 110)},
-    {"bg": (10, 22, 24), "accent": (255, 215, 64), "secondary": (52, 231, 228), "ok": (11, 232, 129), "fail": (255, 94, 87)},
+    {"bg": (12, 15, 28), "accent": (255, 196, 0), "secondary": (0, 229, 255), "ok": (46, 213, 115)},
+    {"bg": (18, 12, 26), "accent": (255, 120, 40), "secondary": (180, 90, 255), "ok": (56, 228, 148)},
+    {"bg": (10, 22, 24), "accent": (255, 215, 64), "secondary": (52, 231, 228), "ok": (11, 232, 129)},
 ]
 
 MODE_COPY = {
@@ -91,20 +90,17 @@ def draw_car_2d(draw: ImageDraw.ImageDraw, cx: int, cy: int, color: tuple, accen
     draw.rectangle([x0 + w - 42, y0 + 10, x0 + w - 14, y0 + 26], fill=accent)
 
 
-def render_frame(mode: str, t: float, duration: float, pal: dict, rng: random.Random, hit_t: float, font_lg, font_md, font_sm) -> Image.Image:
+def render_frame(mode: str, t: float, pal: dict, speed: float, hit_t: float, font_lg, font_md, font_sm) -> Image.Image:
     img = Image.new("RGB", (W, H), pal["bg"])
     draw = ImageDraw.Draw(img, "RGBA")
 
-    # Hafif 2D grid
     grid_col = (255, 255, 255, 14)
     for x in range(0, W, 90):
         draw.line([(x, 0), (x, H)], fill=grid_col, width=1)
     for y in range(0, H, 90):
         draw.line([(0, y), (W, y)], fill=grid_col, width=1)
 
-    # Üst başlık
-    copy = MODE_COPY[mode]
-    title = copy["top"]
+    title = MODE_COPY[mode]["top"]
     bbox = draw.textbbox((0, 0), title, font=font_lg)
     tw = bbox[2] - bbox[0]
     draw.rounded_rectangle([(W - tw) // 2 - 36, 170, (W + tw) // 2 + 36, 290], radius=28, fill=(255, 255, 255, 22), outline=pal["accent"], width=3)
@@ -114,35 +110,32 @@ def render_frame(mode: str, t: float, duration: float, pal: dict, rng: random.Ra
     locked = t >= hit_t
 
     if mode == "car_park_2d":
-        # Park cebi
         draw.rounded_rectangle([360, cy - 160, 720, cy + 160], radius=20, outline=pal["accent"], width=8)
-        speed = rng.uniform(2.2, 3.1)
         pos_x = int(540 + math.sin(t * speed) * 360) if not locked else 540
         draw_car_2d(draw, pos_x, cy, pal["ok"] if locked else pal["secondary"], pal["accent"])
     elif mode == "target_lock_2d":
         draw.ellipse([340, cy - 200, 740, cy + 200], outline=pal["secondary"], width=10)
         draw.rectangle([528, cy - 250, 552, cy + 250], fill=pal["accent"])
-        angle = 0.0 if locked else math.sin(t * 4.2) * 1.15
+        angle = 0.0 if locked else math.sin(t * speed * 1.4) * 1.15
         tip_x = int(540 + math.sin(angle) * 320)
         tip_y = int(cy - math.cos(angle) * 320)
         draw.line([(540, cy), (tip_x, tip_y)], fill=pal["ok"] if locked else (255, 255, 255), width=18)
         draw.ellipse([512, cy - 28, 568, cy + 28], fill=pal["accent"])
     elif mode == "hook_ring_2d":
-        ring_x = int(540 + math.cos(t * 3.0) * 260) if not locked else 540
+        ring_x = int(540 + math.cos(t * speed * 1.1) * 260) if not locked else 540
         draw.ellipse([ring_x - 110, cy - 110, ring_x + 110, cy + 110], outline=pal["accent"], width=16)
-        hook_x = int(540 + math.sin(t * 5.0) * 310) if not locked else 540
+        hook_x = int(540 + math.sin(t * speed * 1.7) * 310) if not locked else 540
         draw.line([(hook_x, 420), (hook_x, cy - 30)], fill=pal["secondary"], width=12)
         draw.arc([hook_x - 55, cy - 60, hook_x + 55, cy + 50], start=0, end=220, fill=pal["ok"] if locked else (255, 255, 255), width=16)
     else:
         boxes = [240, 540, 840]
-        shift = 0 if locked else int((t * 4) % 3)
+        shift = 0 if locked else int((t * speed * 1.5) % 3)
         for i, bx in enumerate(boxes):
             is_target = ((i + shift) % 3) == 1
             col = pal["ok"] if (locked and is_target) else (pal["accent"] if is_target else pal["secondary"])
             draw.rounded_rectangle([bx - 115, cy - 115, bx + 115, cy + 115], radius=24, fill=(255, 255, 255, 18), outline=col, width=8)
             draw.text((bx - 24, cy - 32), "★" if is_target else "?", fill=col, font=font_lg)
 
-    # Geri sayım / durum
     remain = max(0.0, hit_t - t)
     status_txt = "KİLİTLENDİ • ÇÖZÜM ALTTA" if locked else f"DURDUR: {remain:.1f}s"
     sb = draw.textbbox((0, 0), status_txt, font=font_md)
@@ -174,6 +167,7 @@ def main() -> None:
     mode, seed = pick_mode_and_seed(args.mode, history)
     rng = random.Random(seed)
     pal = rng.choice(PALETTES)
+    speed = rng.uniform(2.3, 3.3)
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     video_path = out_dir / f"pm2d_{mode}_{ts}.mp4"
@@ -194,7 +188,7 @@ def main() -> None:
 
     for i in range(total_frames):
         t = i / FPS
-        frame = render_frame(mode, t, args.duration, pal, rng, hit_t, font_lg, font_md, font_sm)
+        frame = render_frame(mode, t, pal, speed, hit_t, font_lg, font_md, font_sm)
         if i == 0:
             frame.save(cover_path, quality=92)
         if i == total_frames - 1:
