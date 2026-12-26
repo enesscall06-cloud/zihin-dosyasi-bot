@@ -1,5 +1,5 @@
 {
-  "episode": 23,
+  "episode": 24,
   "query_idx": 6,
   "used_video_ids": [
     "161917",
@@ -36,7 +36,8 @@
     "DILEMMA",
     "RIDDLE",
     "STROOP",
-    "MEMORY"
+    "MEMORY",
+    "DETECTIVE"
   ],
   "recent_variants": [
     "FIND_ODD:crown",
@@ -56,7 +57,8 @@
     "DILEMMA:tea_music",
     "RIDDLE:iron_cotton",
     "STROOP:YEŞİL",
-    "MEMORY:star_Rengi "
+    "MEMORY:star_Rengi ",
+    "DETECTIVE:new_moon_shadow"
   ],
   "history": [
     {
@@ -246,9 +248,26 @@
       "first_comment_id": null,
       "solution_story_id": "17877355203644915",
       "published_at": "2026-12-26T19:00:03.116339+03:00"
+    },
+    {
+      "episode": 24,
+      "game_type": "DETECTIVE",
+      "difficulty": "ZOR · BOSS",
+      "variant": "new_moon_shadow",
+      "ig_media_id": "18347483368258787",
+      "first_comment_id": null,
+      "solution_story_id": null,
+      "published_at": "2026-12-26T22:14:18.112638+03:00"
     }
   ],
-  "pending_solution": null,
+  "pending_solution": {
+    "episode": 24,
+    "file": "solution_ep24_1798312365.jpg",
+    "game_type": "DETECTIVE",
+    "due_label": "23:30",
+    "reel_id": "18347483368258787",
+    "queued_at": "2026-12-26T22:14:18.112610+03:00"
+  },
   "used_photo_ids": [
     "882635"
   ]
