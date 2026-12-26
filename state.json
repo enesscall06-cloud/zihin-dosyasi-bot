@@ -231,18 +231,11 @@
       "variant": "YEŞİL",
       "ig_media_id": "18131550959314160",
       "first_comment_id": null,
-      "solution_story_id": null,
+      "solution_story_id": "18114630623364955",
       "published_at": "2026-12-26T13:02:38.646085+03:00"
     }
   ],
-  "pending_solution": {
-    "episode": 22,
-    "file": "solution_ep22_1798279302.jpg",
-    "game_type": "STROOP",
-    "due_label": "14:30",
-    "reel_id": "18131550959314160",
-    "queued_at": "2026-12-26T13:02:38.646054+03:00"
-  },
+  "pending_solution": null,
   "used_photo_ids": [
     "882635"
   ]
