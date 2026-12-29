@@ -26,5 +26,12 @@
     "media_id": "18456300148133694",
     "solution_file": "output/pause_match/solutions/sol_box_catch_2d_20261228_161752.jpg",
     "posted_at": "2026-12-28T16:18:57.387271+00:00"
+  },
+  {
+    "mode": "car_park_2d",
+    "hash": "9f4071a138408cb8",
+    "media_id": "18212393413373896",
+    "solution_file": "output/pause_match/solutions/sol_car_park_2d_20261229_101919.jpg",
+    "posted_at": "2026-12-29T10:20:14.327355+00:00"
   }
 ]
