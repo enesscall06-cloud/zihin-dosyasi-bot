@@ -68,5 +68,12 @@
     "media_id": "18122120945028495",
     "solution_file": "output/pause_match/solutions/sol_target_lock_2d_20270101_214611.jpg",
     "posted_at": "2027-01-01T21:47:12.630057+00:00"
+  },
+  {
+    "mode": "hook_ring_2d",
+    "hash": "0ac58a777cdd9c88",
+    "media_id": "18140443594818001",
+    "solution_file": "output/pause_match/solutions/sol_hook_ring_2d_20270102_163013.jpg",
+    "posted_at": "2027-01-02T16:31:08.929975+00:00"
   }
 ]
